@@ -209,12 +209,12 @@ function edit(p) {
 
 /* Аркуші для PNG і друку: без ціни та рахунку */
 function sheets(trip) {
-  const items = tripItems(trip), size = 12, total = Math.ceil(items.length / size);
-  const td = "border:1px solid #000;padding:6px;vertical-align:top;text-align:left;overflow-wrap:anywhere;";
+  const items = tripItems(trip), size = 20, total = Math.ceil(items.length / size);
+  const td = "border:1px solid #000;padding:4px 5px;vertical-align:top;text-align:left;overflow-wrap:anywhere;";
   return Array.from({length: total}, (_, i) => `
   <div class="sheet" style="font-family:Arial,sans-serif;color:#000;background:#fff">
     <h2 style="margin:0 0 10px">Рейс ${esc(trip)} (${i + 1}/${total})</h2>
-    <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:18px;line-height:1.25">
+    <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:18px;line-height:1.2">
       <tr>${[["№",8],["Отримувач",28],["Куди",28],["Вантаж",15],["Оплата",9],["Примітка",12]]
         .map(([n, w]) => `<th style="${td}width:${w}%">${n}</th>`).join("")}</tr>
       ${items.slice(i * size, (i + 1) * size).map(p => `<tr>
