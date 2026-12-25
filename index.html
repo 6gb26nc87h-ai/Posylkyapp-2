@@ -119,6 +119,11 @@ function filterCities() {
     .map(c => `<option value="${esc(c)}">`).join("");
 }
 
+function nextNumber() {
+  const nums = tripItems($("tripSelect").value).map(p => parseInt(p.number)).filter(n => !isNaN(n));
+  return nums.length ? Math.max(...nums) + 1 : "";
+}
+
 function showForm(on) {
   on = on && (editId !== null || (trips.length > 0 && !isClosed($("tripSelect").value)));
   $("form").hidden = !on;
@@ -401,7 +406,7 @@ fields.forEach((id, i) => $(id).addEventListener("keydown", e => {
 
 $("saveBtn").onclick = saveParcel;
 $("cancelBtn").onclick = () => { resetForm(); showForm(false); };
-$("addBtn").onclick = () => { showForm(true); $("phone").focus(); };
+$("addBtn").onclick = () => { showForm(true); $("parcelNumber").value = nextNumber(); $("phone").focus(); };
 $("compactBtn").onclick = () => $("list").classList.toggle("compact");
 $("tripSelect").onchange = () => { resetForm(); showForm(false); renderList(); };
 $("search").oninput = renderList;
