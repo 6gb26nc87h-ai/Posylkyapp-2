@@ -5,11 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Облік посилок PRO</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
-:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--sub:#636366;--blue:#0066d6}
-:root{color-scheme:light}
+:root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--sub:#636366;--blue:#0066d6}
 :root.dark{color-scheme:dark;--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#a1a1a6;--blue:#64aaff}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -39,15 +37,6 @@ summary::-webkit-details-marker{display:none}
 .compact .extra{display:none}
 .msg{background:#fff3cd;color:#664d03;border-radius:10px;padding:10px;text-align:center}
 #addBtn{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:676px;margin:auto}
-#printArea{display:none}
-@media print{
-  @page{size:A4 landscape;margin:8mm}
-  body{background:#fff;padding:0;max-width:none}
-  body>*:not(#printArea){display:none!important}
-  #printArea{display:block}
-  .sheet{break-after:page}
-  .sheet:last-child{break-after:auto}
-}
 </style>
 </head>
 <body>
@@ -73,8 +62,8 @@ summary::-webkit-details-marker{display:none}
 <input id="branch" placeholder="Відділення Нової Пошти">
 <input id="places" type="number" inputmode="numeric" placeholder="Кількість місць">
 <input id="volume" placeholder="Об’ємна вага, кг">
-<input id="weight" type="number" inputmode="decimal" placeholder="Фактична вага, кг">
-<input id="price" type="number" inputmode="decimal" placeholder="Ціна">
+<input id="weight" type="text" inputmode="decimal" placeholder="Фактична вага, кг">
+<input id="price" type="text" inputmode="decimal" placeholder="Ціна">
 <div class="row">
   <label><input type="checkbox" id="ourPayment">Наша оплата</label>
   <label><input type="checkbox" id="invoice">Рахунок</label>
@@ -90,7 +79,6 @@ summary::-webkit-details-marker{display:none}
 <input id="search" type="search" placeholder="🔍 Пошук: ім’я, телефон, номер">
 <div id="list"></div>
 <button id="addBtn">+ Додати посилку</button>
-<div id="printArea"></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -98,11 +86,11 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; 
 let parcels = load("parcels", []), trips = load("trips", []), clients = load("clients", {}),
     userCities = load("userCities", []), tripStatuses = load("tripStatuses", {});
 let editId = null;
-const openTrips = new Set();
 const cities = ["Київ","Харків","Одеса","Дніпро","Львів","Запоріжжя","Вінниця","Полтава","Чернігів","Черкаси","Хмельницький","Житомир","Суми","Рівне","Івано-Франківськ","Тернопіль","Луцьк","Ужгород","Кропивницький","Миколаїв"];
 const fields = ["phone","fullName","parcelNumber","city","branch","places","volume","weight","price","note"];
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = x => Number(String(x).replace(",", ".")) || 0;
 const round = n => Math.round(n * 100) / 100;
 const isClosed = t => tripStatuses[t] === "closed";
 const tripItems = t => parcels.filter(p => p.trip === t)
@@ -124,6 +112,7 @@ function render(selected) {
 }
 
 function showForm(on) {
+  on = on && (editId !== null || (trips.length > 0 && !isClosed($("tripSelect").value)));
   $("form").hidden = !on;
   $("addBtn").hidden = on || !trips.length || isClosed($("tripSelect").value);
 }
@@ -132,7 +121,7 @@ function card(p, searching) {
   return `<div class="card"><span class="num">${esc(p.number)}</span><div>
     <b>${esc(p.fullName)}</b>${searching ? ` (рейс ${esc(p.trip)})` : ""}<br>
     ${esc(p.city)}, ${esc(p.branch)}<br>
-    <span class="extra"><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a><br>${esc(p.places)} місць<br></span>
+    <span class="extra"><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a><br>Місць: ${esc(p.places)}<br></span>
     Фактична вага: <b>${esc(p.weight)} кг</b><br>
     Об’ємна вага: <b>${p.volume ? esc(p.volume) : "—"}</b><br>
     <span class="extra">${esc(p.price)} €${p.invoice ? " · рахунок" : ""}${p.note ? `<br>📝 ${esc(p.note)}` : ""}<br></span>
@@ -166,18 +155,22 @@ function saveParcel() {
   const old = parcels.find(p => p.id === editId);
   const trip = old ? old.trip : $("tripSelect").value;
   if (!trip) return alert("Створіть рейс!");
+  for (const f of ["weight", "price"]) {
+    const x = $(f).value.trim().replace(",", ".");
+    if (x && isNaN(Number(x))) return alert(`Перевірте поле «${$(f).placeholder}»: потрібне число.`);
+  }
   if (isClosed(trip)) return alert("Рейс закритий 🔒");
   const v = id => $(id).value.trim();
   if (!v("fullName") && !v("phone")) return alert("Введіть ім’я або телефон.");
   const number = v("parcelNumber");
-  if (number && parcels.some(p => p.trip === trip && p.number === number && p.id !== editId)
+  if (number && parcels.some(p => p.trip === trip && String(p.number) === number && p.id !== editId)
       && !confirm(`Номер ${number} вже є в цьому рейсі. Зберегти?`)) return;
 
   const data = {
     id: old ? old.id : Date.now(), trip, number,
     fullName: v("fullName"), phone: v("phone"), city: v("city"), branch: v("branch"),
     places: Number(v("places")) || 0, volume: v("volume"),
-    weight: Number(v("weight")) || 0, price: Number(v("price")) || 0,
+    weight: num(v("weight")), price: num(v("price")),
     ourPayment: $("ourPayment").checked, invoice: $("invoice").checked, note: v("note")
   };
   if (data.phone) clients[data.phone] = {fullName: data.fullName, city: data.city, branch: data.branch};
@@ -185,7 +178,6 @@ function saveParcel() {
   if (old) parcels = parcels.map(p => p.id === old.id ? data : p);
   else parcels.push(data);
 
-  openTrips.add(trip);
   const next = !old && /^\d+$/.test(number);
   resetForm(next);
   if (next) $("parcelNumber").value = Number(number) + 1;
@@ -303,9 +295,9 @@ function exportExcel(trip) {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-a]");
   if (!b) return;
+  $("menu").open = false;
   const {a, t, id} = b.dataset;
   const p = parcels.find(x => String(x.id) === id);
-  if (a === "toggle") openTrips.has(t) ? openTrips.delete(t) : openTrips.add(t);
   if (a === "close") {
     if (!confirm("Закрити рейс? Зміни будуть заблоковані.")) return;
     tripStatuses[t] = "closed";
@@ -330,9 +322,10 @@ $("createBtn").onclick = () => {
   if (!name) return;
   if (trips.includes(name)) return alert("Такий рейс вже існує!");
   trips.push(name);
+  $("menu").open = false;
+  resetForm();
   tripStatuses[name] = "active";
   $("tripName").value = "";
-  openTrips.add(name);
   save();
   render(name);
 };
@@ -363,8 +356,8 @@ $("restoreFile").onchange = async e => {
   try {
     const b = JSON.parse(await file.text());
     if (!Array.isArray(b.parcels)) throw new Error();
-    parcels = b.parcels;
-    trips = [...new Set([...(b.trips || []), ...parcels.map(p => p.trip).filter(Boolean)])];
+    parcels = b.parcels.map(p => ({...p, trip: String(p.trip ?? ""), number: String(p.number ?? "")}));
+    trips = [...new Set([...(b.trips || []).map(String), ...parcels.map(p => p.trip).filter(Boolean)])];
     clients = b.clients || {};
     userCities = b.userCities || userCities;
     tripStatuses = b.tripStatuses || tripStatuses;
@@ -378,7 +371,8 @@ $("restoreFile").onchange = async e => {
 };
 
 $("phone").addEventListener("blur", () => {
-  const c = clients[$("phone").value.trim()];
+  const key = $("phone").value.trim();
+  const c = key && clients[key];
   if (c && !editId) ["fullName","city","branch"].forEach(f => { if (!$(f).value) $(f).value = c[f] || ""; });
 });
 
