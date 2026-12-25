@@ -107,8 +107,16 @@ function render(selected) {
   const sel = $("tripSelect"), current = selected || sel.value;
   sel.innerHTML = trips.map(t => `<option value="${esc(t)}">${isClosed(t) ? "🔒 " : ""}${esc(t)}</option>`).join("");
   if (trips.includes(current)) sel.value = current;
-  $("citiesList").innerHTML = [...new Set([...cities, ...userCities])].map(c => `<option value="${esc(c)}">`).join("");
+  filterCities();
   renderList();
+}
+
+function filterCities() {
+  const q = $("city").value.trim().toLowerCase();
+  const all = [...cities, ...userCities, ...Object.values(clients).map(c => c.city), ...parcels.map(p => p.city)];
+  $("citiesList").innerHTML = [...new Set(all.filter(Boolean))]
+    .filter(c => c.toLowerCase().includes(q))
+    .map(c => `<option value="${esc(c)}">`).join("");
 }
 
 function showForm(on) {
@@ -147,6 +155,7 @@ function resetForm(keepNumber) {
   fields.forEach(f => { if (!(keepNumber && f === "parcelNumber")) $(f).value = ""; });
   $("ourPayment").checked = $("invoice").checked = false;
   editId = null;
+  filledPhone = "";
   $("saveBtn").textContent = "Додати посилку";
   $("delBtn").hidden = true;
 }
@@ -370,11 +379,19 @@ $("restoreFile").onchange = async e => {
   }
 };
 
-$("phone").addEventListener("blur", () => {
+/* ім’я, місто та відділення за номером телефону */
+let filledPhone = "";
+function fillClient() {
   const key = $("phone").value.trim();
-  const c = key && clients[key];
-  if (c && !editId) ["fullName","city","branch"].forEach(f => { if (!$(f).value) $(f).value = c[f] || ""; });
-});
+  if (!key || editId || key === filledPhone) return;
+  const last = [...parcels].reverse().find(p => p.phone === key);
+  const data = last || clients[key];
+  if (!data) return;
+  filledPhone = key;
+  ["fullName","city","branch"].forEach(f => $(f).value = data[f] || "");
+}
+["input","change","blur"].forEach(ev => $("phone").addEventListener(ev, fillClient));
+$("city").addEventListener("input", filterCities);
 
 fields.forEach((id, i) => $(id).addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
