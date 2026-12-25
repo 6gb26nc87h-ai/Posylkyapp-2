@@ -9,7 +9,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--sub:#636366;--blue:#0066d6}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#a1a1a6;--blue:#64aaff}}
+:root{color-scheme:light}
+:root.dark{color-scheme:dark;--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#a1a1a6;--blue:#64aaff}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;margin:0 auto;max-width:700px;padding:12px 12px 90px;background:var(--bg);color:var(--text)}
@@ -57,6 +58,7 @@ summary::-webkit-details-marker{display:none}
     <div class="row"><button id="createBtn">Створити рейс</button></div>
     <div class="row" id="tripActions"></div>
     <div class="row"><button class="gray" id="backupBtn">💾 Копія</button><button class="gray" id="restoreBtn">♻️ Відновити</button></div>
+    <div class="row"><button class="gray" id="themeBtn">🌙 Темний фон</button></div>
     <div class="row"><button class="gray" id="compactBtn">Компактний список</button><button class="red" id="deleteTripBtn">Видалити рейс</button></div>
   </details>
 </div>
@@ -144,7 +146,7 @@ function renderList() {
   const items = q ? parcels.filter(p => [p.fullName, p.phone, p.number].join(" ").toLowerCase().includes(q)) : all;
   const sum = k => round(all.reduce((a, p) => a + (Number(p[k]) || 0), 0));
   const btn = (a, text) => `<button data-a="${a}" data-t="${esc(t)}">${text}</button>`;
-  $("tripActions").innerHTML = t ? (isClosed(t) ? btn("open", "🔓 Відкрити") : btn("close", "🔒 Закрити")) + btn("excel", "Excel") + btn("png", "📷 PNG") + btn("print", "🖨 Друк") : "";
+  $("tripActions").innerHTML = t ? (isClosed(t) ? btn("open", "🔓 Відкрити") : btn("close", "🔒 Закрити")) + btn("excel", "Excel") + btn("print", "🖨 Друк / PNG") : "";
   $("status").innerHTML = !t ? `<div class="msg">Створіть рейс у меню ⋯</div>` :
     `<div class="sub">Посилок: ${all.length} · місць: ${sum("places")} · факт. вага: ${sum("weight")} кг · ${sum("price")} €</div>` +
     (isClosed(t) ? `<div class="msg">🔒 Рейс закритий</div>` : "");
@@ -238,36 +240,50 @@ function download(blob, name) {
 
 const safeName = t => t.replace(/[\\\/?*\[\]:"<>|]/g, "-");
 
-async function savePng(trip) {
-  const pages = sheets(trip);
-  if (!pages.length) return alert("У цьому рейсі немає посилок.");
+async function makeImages(trip) {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;left:-9999px;top:0;width:1120px;background:#fff";
   document.body.appendChild(box);
   try {
     const blobs = [];
-    for (const page of pages) {
+    for (const page of sheets(trip)) {
       box.innerHTML = `<div style="padding:16px">${page}</div>`;
       const canvas = await html2canvas(box, {scale: 2, backgroundColor: "#fff"});
       blobs.push(await new Promise(done => canvas.toBlob(done, "image/png")));
     }
-    const name = `Рейс_${safeName(trip)}`;
-    if (blobs.length === 1) return download(blobs[0], name + ".png");
-    const zip = new JSZip();
-    blobs.forEach((b, i) => zip.file(`${name}_${i + 1}.png`, b));
-    download(await zip.generateAsync({type: "blob"}), name + ".zip");
-  } catch {
-    alert("Не вдалося створити PNG. Перевірте інтернет і спробуйте ще раз.");
+    return blobs;
   } finally {
     box.remove();
   }
 }
 
-function printTrip(trip) {
+/* iPhone відкриває меню «Поділитися» лише після натискання, тому спершу готуємо файли, потім показуємо кнопку */
+async function shareSheets(trip) {
   if (!tripItems(trip).length) return alert("У цьому рейсі немає посилок.");
-  if (navigator.standalone) return alert("Для друку відкрийте сайт у Safari або збережіть PNG.");
-  $("printArea").innerHTML = sheets(trip).join("");
-  window.print();
+  $("shareBox")?.remove();
+  const bar = document.createElement("div");
+  bar.id = "shareBox";
+  bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:20px;z-index:10;background:var(--card);padding:10px;border-radius:16px;box-shadow:0 4px 20px #0008";
+  bar.innerHTML = `<button style="width:100%" disabled>Готую аркуші…</button><button class="gray" style="width:100%">Закрити</button>`;
+  document.body.appendChild(bar);
+  const [go, close] = bar.querySelectorAll("button");
+  close.onclick = () => bar.remove();
+  try {
+    const name = `Рейс_${safeName(trip)}`;
+    const blobs = await makeImages(trip);
+    const files = blobs.map((b, i) => new File([b], `${name}_${i + 1}.png`, {type: "image/png"}));
+    go.disabled = false;
+    if (navigator.canShare && navigator.canShare({files})) {
+      go.textContent = `🖨 Друкувати / надіслати (${files.length} арк.)`;
+      go.onclick = () => navigator.share({files}).then(() => bar.remove()).catch(() => {});
+    } else {
+      go.textContent = "Завантажити PNG";
+      go.onclick = () => files.forEach(f => download(f, f.name));
+    }
+  } catch {
+    bar.remove();
+    alert("Не вдалося підготувати аркуші. Перевірте інтернет.");
+  }
 }
 
 function exportExcel(trip) {
@@ -297,8 +313,7 @@ document.addEventListener("click", e => {
   }
   if (a === "open") tripStatuses[t] = "active";
   if (a === "excel") return exportExcel(t);
-  if (a === "png") return savePng(t);
-  if (a === "print") return printTrip(t);
+  if (a === "print") return shareSheets(t);
   if (a === "edit") return edit(p);
   if (a === "del") {
     if (!confirm(`Видалити посилку ${p.number} ${p.fullName}?`)) return;
@@ -379,6 +394,19 @@ $("addBtn").onclick = () => { showForm(true); $("phone").focus(); };
 $("compactBtn").onclick = () => $("list").classList.toggle("compact");
 $("tripSelect").onchange = () => { resetForm(); showForm(false); renderList(); };
 $("search").oninput = renderList;
+
+function setTheme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  $("themeBtn").textContent = dark ? "☀️ Світлий фон" : "🌙 Темний фон";
+}
+let theme = null;
+try { theme = localStorage.getItem("theme"); } catch {}
+setTheme(theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+$("themeBtn").onclick = () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  setTheme(dark);
+  try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch {}
+};
 
 render();
 </script>
