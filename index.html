@@ -465,13 +465,22 @@ $("saveBtn").onclick = async () => {
   const num = id => Number($(id).value.replace(",", "."));
   const field = (id, label, value) => `<div class="detail-line">${label}<input class="field" id="${id}" value="${esc(value)}"></div>`;
 
+  /* «Адресна пр. Ювілейний 68 кв 94» → вулиця, будинок, квартира */
+  function splitAddress(value) {
+    let t = String(value || "").replace(/адрес(на|а)?[\s:,.]*/i, "").trim(), flat = "", house = "";
+    t = t.replace(/[\s,;]*(?:квартира|кв)\.?\s*№?\s*(\d+[а-яіїєa-z]?)\s*$/i, (m, x) => { flat = x; return ""; });
+    t = t.replace(/[\s,;]*(?:(?:будинок|буд|б|д)\.\s*|будинок\s+|буд\s+)?№?\s*(\d+(?:\s?[а-яіїєa-z](?![а-яіїєa-z]))?(?:[\/-]\d*[а-яіїєa-z]?)?)\s*$/i, (m, x) => { house = x.replace(/\s/g, ""); return ""; });
+    const street = t.replace(/^(?:вулиця|вул|проспект|просп|пр-т|пр|провулок|пров|бульвар|б-р|площа|пл)(?:\.\s*|\s+)/i, "").replace(/[\s,;]+$/, "");
+    return {street, house, flat};
+  }
+
   async function openTtn(p) {
     if (p.ttn) return showModal("ТТН уже створена", `<div class="detail-line"><b>${esc(p.ttn)}</b></div>`);
     const [last = "", ...rest] = String(p.fullName || "").trim().split(/\s+/);
     const vols = String(p.volume || "").split(/[,+ ]+/).map(Number).filter(x => x > 0);
     showModal(`ТТН для № ${esc(p.number)}`,
       field("tLast", "Прізвище", last) + field("tFirst", "Ім’я", rest.join(" ")) + field("tPhone", "Телефон", p.phone) +
-      field("tCity", "Місто", p.city) + `<div class="detail-line">Доставка<select id="tType"><option value="wh">На відділення</option><option value="door" ${/адрес|вул/i.test(p.branch) ? "selected" : ""}>Адресна</option></select></div><div id="tWhBox">` + field("tWh", "Номер відділення", p.branch) + `</div><div id="tDoorBox">` + field("tStreet", "Вулиця (тільки назва)", String(p.branch || "").replace(/адрес(на)?|вул(иця)?\.?/gi, "").replace(/\d.*$/, "").trim()) + field("tHouse", "Будинок", "") + field("tFlat", "Квартира (необов’язково)", "") + `</div>` + field("tSeats", "Місць", p.places || 1) + `<div id="tRows"></div>` +
+      field("tCity", "Місто", p.city) + `<div class="detail-line">Доставка<select id="tType"><option value="wh">На відділення</option><option value="door" ${/адрес|вул/i.test(p.branch) ? "selected" : ""}>Адресна</option></select></div><div id="tWhBox">` + field("tWh", "Номер відділення", p.branch) + `</div><div id="tDoorBox">` + field("tStreet", "Вулиця (тільки назва)", splitAddress(p.branch).street) + field("tHouse", "Будинок", splitAddress(p.branch).house) + field("tFlat", "Квартира (необов’язково)", splitAddress(p.branch).flat) + `</div>` + field("tSeats", "Місць", p.places || 1) + `<div id="tRows"></div>` +
 field("tCost", "Оголошена вартість, грн", COST) +
       field("tAbout", "Опис", ABOUT) +
       `<div class="detail-line">Платить<select id="tPayer"><option value="Recipient">Отримувач</option><option value="Sender" ${p.ourPayment ? "selected" : ""}>Ми (наша оплата)</option></select></div>
