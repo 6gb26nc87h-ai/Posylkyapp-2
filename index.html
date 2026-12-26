@@ -468,25 +468,53 @@ $("saveBtn").onclick = async () => {
   async function openTtn(p) {
     if (p.ttn) return showModal("ТТН уже створена", `<div class="detail-line"><b>${esc(p.ttn)}</b></div>`);
     const [last = "", ...rest] = String(p.fullName || "").trim().split(/\s+/);
-    const vol = String(p.volume || "").split(/[,+ ]+/).map(Number).filter(x => x > 0).reduce((a, b) => a + b, 0);
+    const vols = String(p.volume || "").split(/[,+ ]+/).map(Number).filter(x => x > 0);
     showModal(`ТТН для № ${esc(p.number)}`,
       field("tLast", "Прізвище", last) + field("tFirst", "Ім’я", rest.join(" ")) + field("tPhone", "Телефон", p.phone) +
-      field("tCity", "Місто", p.city) + field("tWh", "Номер відділення", p.branch) + field("tWeight", "Фактична вага, кг", p.weight || "") +
-      field("tVol", "Об’ємна вага, кг", vol || "") + field("tSeats", "Місць", p.places || 1) + field("tCost", "Оголошена вартість, грн", COST) +
+      field("tCity", "Місто", p.city) + field("tWh", "Номер відділення", p.branch) + field("tSeats", "Місць", p.places || 1) + `<div id="tRows"></div>` +
+field("tCost", "Оголошена вартість, грн", COST) +
       field("tAbout", "Опис", ABOUT) +
       `<div class="detail-line">Платить<select id="tPayer"><option value="Recipient">Отримувач</option><option value="Sender" ${p.ourPayment ? "selected" : ""}>Ми (наша оплата)</option></select></div>
        <button class="primary-wide" id="tCheck">Перевірити</button><div id="tOut"></div>`);
     const out = $("tOut");
+    let packs = [];
+    const total = Number($("tSeats").value) || 1;
+    function rows() {
+      const count = Math.min(Math.max(parseInt($("tSeats").value) || 0, 0), 30);
+      const old = [...document.querySelectorAll(".tSeat")].map(r => [...r.querySelectorAll("input,select")].map(x => x.value));
+      $("tRows").innerHTML = Array.from({length: count}, (_, i) => {
+        const v = old[i] || [count === 1 ? p.weight || "" : "", vols.length === count ? vols[i] : "", "", "", "", ""];
+        const input = (name, label, k) => `<label>${label}<input class="field ${name}" inputmode="decimal" value="${esc(v[k])}"></label>`;
+        return `<div class="tSeat panel"><b>Місце ${i + 1}</b><div class="form-grid">${input("sW", "Вага, кг", 0)}${input("sV", "Об’ємна, кг", 1)}${input("sL", "Довжина, см", 2)}${input("sB", "Ширина, см", 3)}${input("sH", "Висота, см", 4)}</div>
+          <select class="sP"><option value="">Без пакування НП</option>${packs.map(k => `<option value="${esc(k.Ref)}" ${v[5] === k.Ref ? "selected" : ""}>${esc(k.Description)}</option>`).join("")}</select></div>`;
+      }).join("");
+    }
+    $("tSeats").addEventListener("input", rows);
+    rows();
+    np("Common", "getPackList", {}).then(list => { packs = list; if ($("tRows")) rows(); }).catch(() => {});
     document.querySelector(".modal").addEventListener("input", () => out.innerHTML = "");
     $("tCheck").onclick = async () => {
       out.textContent = "Перевіряю…";
       try {
         const d = {last: $("tLast").value.trim(), first: $("tFirst").value.trim(), phone: phone380($("tPhone").value),
-          wh: $("tWh").value.trim(), weight: num("tWeight"), vol: num("tVol") || 0, seats: num("tSeats"), cost: num("tCost"),
+          wh: $("tWh").value.trim(), seats: num("tSeats"), cost: num("tCost"),
           about: $("tAbout").value.trim(), payer: $("tPayer").value};
         if (!d.last || !d.first || !d.phone) throw new Error("Потрібні прізвище, ім’я та повний телефон");
         if (!/^\d+$/.test(d.wh)) throw new Error("Вкажіть тільки номер відділення");
-        if (!(d.weight > 0 && d.seats >= 1 && d.cost > 0 && d.about)) throw new Error("Перевірте вагу, місця, вартість та опис");
+        if (!(Number.isInteger(d.seats) && d.seats >= 1 && d.seats <= 30 && d.cost > 0 && d.about)) throw new Error("Перевірте місця, вартість та опис");
+        d.options = [...document.querySelectorAll(".tSeat")].map((row, i) => {
+          const val = c => Number(row.querySelector(c).value.replace(",", ".")) || 0;
+          const weight = val(".sW"), l = val(".sL"), b = val(".sB"), h = val(".sH"), vol = val(".sV");
+          const pack = row.querySelector(".sP"), sizes = l > 0 && b > 0 && h > 0;
+          if (!(weight > 0)) throw new Error(`Місце ${i + 1}: вкажіть вагу`);
+          if (!sizes && !(vol > 0)) throw new Error(`Місце ${i + 1}: вкажіть розміри або об’ємну вагу`);
+          if (pack.value && !sizes) throw new Error(`Місце ${i + 1}: для пакування потрібні всі три розміри`);
+          return {weight: String(weight), volumetricVolume: String(Math.max(0.0004, sizes ? l * b * h / 1e6 : vol / 250)),
+            ...(sizes ? {volumetricLength: String(l), volumetricWidth: String(b), volumetricHeight: String(h)} : {}),
+            ...(pack.value ? {packRef: pack.value} : {}),
+            text: `Місце ${i + 1}: ${weight} кг, ${sizes ? `${l}×${b}×${h} см` : `об’ємна ${vol} кг`}${pack.value ? ", " + pack.selectedOptions[0].textContent : ""}`};
+        });
+        d.weight = Math.round(d.options.reduce((a, o) => a + Number(o.weight), 0) * 100) / 100;
         const found = await cities($("tCity").value.trim());
         if (!found.length) throw new Error("Місто не знайдено");
         out.innerHTML = `<div class="detail-line">Виберіть точне місто<select id="tFound">${found.map(c => `<option value="${esc(c.Ref)}">${esc(c.Description)}, ${esc(c.AreaDescription || "")}</option>`).join("")}</select></div><button class="primary-wide" id="tNext">Далі</button><div id="tSum"></div>`;
@@ -495,7 +523,7 @@ $("saveBtn").onclick = async () => {
           try {
             const cityRef = $("tFound").value, cityName = $("tFound").selectedOptions[0].textContent;
             const w = await warehouse(cityRef, d.wh);
-            $("tSum").innerHTML = `<div class="detail-line"><b>${esc(d.last)} ${esc(d.first)}</b>, +${d.phone}<br>${esc(cityName)}<br>${esc(w.Description)}<br>${d.weight} кг, місць: ${d.seats}, ${d.cost} грн<br>Платить: ${d.payer === "Sender" ? "ми" : "отримувач"}</div><button class="primary-wide" id="tMake">✅ Створити ТТН</button>`;
+            $("tSum").innerHTML = `<div class="detail-line"><b>${esc(d.last)} ${esc(d.first)}</b>, +${d.phone}<br>${esc(cityName)}<br>${esc(w.Description)}<br>${d.options.map(o => esc(o.text)).join("<br>")}<br>Разом ${d.weight} кг, ${d.cost} грн<br>Платить: ${d.payer === "Sender" ? "ми" : "отримувач"}</div><button class="primary-wide" id="tMake">✅ Створити ТТН</button>`;
             $("tMake").onclick = () => create(p, d, cityRef, w.Ref, $("tMake"));
           } catch (e) { $("tSum").textContent = e.message; }
         };
@@ -518,7 +546,7 @@ $("saveBtn").onclick = async () => {
       const doc = (await np("InternetDocument", "save", {
         PayerType: d.payer, PaymentMethod: "Cash", DateTime: new Date().toLocaleDateString("uk-UA", {day: "2-digit", month: "2-digit", year: "numeric"}),
         CargoType: "Cargo", ServiceType: "WarehouseWarehouse", Weight: String(d.weight), SeatsAmount: String(d.seats),
-        ...(d.vol ? {VolumeGeneral: String(Math.max(0.0004, d.vol / 250))} : {}),
+        OptionsSeat: d.options.map(({text, ...o}) => o),
         Description: d.about, Cost: String(d.cost),
         CitySender: from.Ref, Sender: sender.Ref, SenderAddress: fromWh.Ref, ContactSender: contact.Ref, SendersPhone: phone380(contact.Phones),
         CityRecipient: cityRef, Recipient: to.Ref, RecipientAddress: whRef, ContactRecipient: to.ContactPerson.data[0].Ref, RecipientsPhone: d.phone
