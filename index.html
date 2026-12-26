@@ -2,429 +2,561 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Облік посилок PRO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090b10">
+<title>Облік посилок PRO 5.1</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
-:root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--sub:#636366;--blue:#0066d6}
-:root.dark{color-scheme:dark;--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#a1a1a6;--blue:#64aaff}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;margin:0 auto;max-width:700px;padding:12px 12px 90px;background:var(--bg);color:var(--text)}
-input,select,button,summary{font:inherit;font-size:16px;padding:11px;margin:4px 0;border-radius:12px;border:0}
-input:not([type=checkbox]),select{width:100%;background:var(--card);color:var(--text);border:1px solid #8886}
-button{background:#0066d6;color:#fff;font-weight:600}
-.red{background:#c40015}.gray{background:#636366}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.row>button{flex:1}
-label{display:flex;gap:6px;align-items:center;margin-right:14px}
-.top{display:flex;gap:8px;align-items:flex-start}
-.top select{font-size:20px;font-weight:600}
-summary{list-style:none;background:var(--card);cursor:pointer}
-summary::-webkit-details-marker{display:none}
-#menu[open]{flex-basis:100%}
-.top{flex-wrap:wrap}
-.top>select{flex:1;width:auto!important}
-.sub{color:var(--sub);margin:4px 0 8px}
-.card{background:var(--card);border-radius:14px;padding:12px;margin-top:8px;display:flex;gap:12px;line-height:1.5;overflow-wrap:anywhere}
-.card>div{flex:1;min-width:0}
-.num{font-size:20px;font-weight:700;color:var(--blue)}
-.card a{color:var(--blue)}
-.tag{color:#248a3d;font-weight:600}
-.card button{align-self:flex-start;background:none;color:var(--blue);font-size:22px;padding:4px}
-.compact .card{padding:6px 10px;margin-top:4px;font-size:14px}
-.compact .extra{display:none}
-.msg{background:#fff3cd;color:#664d03;border-radius:10px;padding:10px;text-align:center}
-#addBtn{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:676px;margin:auto}
+:root{color-scheme:dark;--bg:#090b10;--panel:#171b23;--panel2:#202631;--text:#f5f7fb;--muted:#9ba5b4;--line:#303846;--blue:#2387ff;--green:#27c76f;--orange:#ffad42;--red:#ff5b62;--shadow:0 8px 24px #0005}
+:root.light{color-scheme:light;--bg:#f1f3f7;--panel:#fff;--panel2:#f4f6fa;--text:#171b23;--muted:#687386;--line:#dce1e9;--blue:#086bd8;--green:#168b4b;--orange:#b96a00;--red:#c52c38;--shadow:0 5px 18px #17243a12}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0 auto;max-width:760px;min-height:100vh;padding:env(safe-area-inset-top) 14px calc(94px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}button{border:0;cursor:pointer;color:var(--text)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.header{display:flex;align-items:center;gap:10px;padding:18px 2px 14px;position:sticky;top:0;background:var(--bg);z-index:5}
+.header-main{min-width:0;flex:1}.eyebrow{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:25px;margin:3px 0 0;line-height:1.2}.status{font-size:12px;color:var(--green);font-weight:700;margin-top:5px}
+.icon-btn{width:42px;height:42px;border-radius:14px;background:var(--panel);font-size:20px}
+.top-add{white-space:nowrap;padding:11px 13px;border-radius:13px;background:var(--blue);color:#fff;font-size:13px;font-weight:750;box-shadow:0 4px 14px #2387ff35}.top-add:active{transform:scale(.97)}
+.menu{position:absolute;right:0;top:65px;width:min(320px,calc(100vw - 28px));padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);z-index:20}
+.menu button{display:flex;width:100%;padding:13px;border-radius:11px;background:transparent;text-align:left;gap:12px;align-items:center}.menu button:active{background:var(--panel2)}
+.menu .danger{color:var(--red)}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:5px 0 12px}
+.metric{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:12px;min-width:0}
+.metric-label{font-size:12px;color:var(--muted)}.metric-value{font-size:23px;font-weight:750;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric-icon{float:right;font-size:18px;opacity:.9}
+.actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.action{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:11px 4px;text-align:center;font-size:12px;font-weight:650;min-height:68px}
+.action span{display:block;font-size:20px;margin-bottom:5px}.action.primary{background:var(--blue);border-color:var(--blue);color:white}
+.search-row{display:flex;gap:8px;margin:12px 0 9px}.field,select,textarea{width:100%;min-width:0;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:13px;padding:13px;font-size:16px;outline:none}.field:focus,select:focus,textarea:focus{border-color:var(--blue)}
+.filter-scroll{display:flex;gap:7px;overflow-x:auto;padding:1px 0 9px;scrollbar-width:none}.filter-scroll::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:12px;color:var(--muted)}
+.chip.active{background:var(--blue);border-color:var(--blue);color:#fff}.chip b{margin-left:5px}
+.list{display:grid;gap:9px}
+.parcel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:12px 12px 11px 15px;overflow:hidden}
+.parcel:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#667080}
+.parcel.our:before{background:var(--green)}.parcel.invoice:before{background:var(--blue)}.parcel.missing:before{background:var(--orange)}
+.parcel-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto 20px;gap:10px;align-items:start}
+.parcel-no{font-size:22px;font-weight:800;color:#65adff;min-width:46px}
+.parcel-name{font-size:15px;font-weight:750;overflow-wrap:anywhere}.parcel-place{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.weights{text-align:right;font-size:12px;line-height:1.55;white-space:nowrap}.chev{color:var(--muted);font-size:21px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0 7px 56px}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:5px 8px;font-size:11px;font-weight:700;border:1px solid transparent}
+.badge.our{color:var(--green);background:color-mix(in srgb,var(--green) 13%,transparent);border-color:color-mix(in srgb,var(--green) 45%,transparent)}
+.badge.invoice{color:#69b3ff;background:color-mix(in srgb,var(--blue) 14%,transparent);border-color:color-mix(in srgb,var(--blue) 45%,transparent)}
+.badge.warn{color:var(--orange);background:color-mix(in srgb,var(--orange) 13%,transparent);border-color:color-mix(in srgb,var(--orange) 40%,transparent)}
+.parcel-meta{display:flex;gap:12px;flex-wrap:wrap;margin-left:56px;font-size:12px;color:var(--muted)}
+.photo-thumb{width:42px;height:42px;object-fit:cover;border-radius:9px;border:1px solid var(--line);cursor:pointer}
+.parcel-details{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:none}
+.parcel.expanded .parcel-details{display:block}
+.detail-line{font-size:13px;margin:6px 0;overflow-wrap:anywhere}.detail-line a{color:#68b2ff}
+.detail-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.small-btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px}
+.small-btn.danger{color:var(--red)}
+.empty{padding:30px 12px;text-align:center;color:var(--muted);background:var(--panel);border-radius:16px}
+.primary-wide{width:100%;padding:15px;border-radius:15px;background:var(--blue);color:white;font-weight:750;font-size:16px;margin:12px 0}
+.closed-note{padding:12px;border-radius:13px;background:#fff1cc;color:#765400;text-align:center;margin:10px 0}
+.form-panel,.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.form-title{font-size:18px;font-weight:800;margin:2px 0 12px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.form-grid .full{grid-column:1/-1}
+.form-checks{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}.check{display:flex;align-items:center;gap:7px;font-size:14px}.check input{width:18px;height:18px;accent-color:var(--blue)}
+.form-buttons{display:flex;gap:8px;margin-top:12px}.form-buttons button{flex:1;padding:13px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700}.form-buttons .secondary{background:var(--panel2);color:var(--text)}.form-buttons .danger{background:#a91f2c}
+.photo-box{border:1px dashed var(--line);border-radius:13px;padding:12px;display:flex;align-items:center;gap:12px}.photo-preview{width:76px;height:76px;object-fit:cover;border-radius:10px}.photo-box button{background:var(--panel2);border:1px solid var(--line);padding:9px;border-radius:10px}
+.bottom-nav{position:fixed;z-index:10;bottom:0;left:0;right:0;display:flex;justify-content:center;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:7px 5px calc(7px + env(safe-area-inset-bottom))}
+.bottom-nav button{flex:1;max-width:180px;background:transparent;color:var(--muted);padding:7px 2px;border-radius:12px;font-size:11px;font-weight:650}.bottom-nav button span{display:block;font-size:20px;margin-bottom:3px}.bottom-nav button.active{color:#69b2ff;background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.modal-backdrop{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(520px,100%);max-height:85vh;overflow:auto}
+.modal h2{font-size:19px;margin:0 0 12px}.modal-actions{display:flex;gap:8px;margin-top:14px}.modal-actions button{flex:1;padding:12px;border-radius:11px;background:var(--panel2)}
+.photo-view{max-width:100%;max-height:70vh;display:block;margin:auto;border-radius:12px}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.summary-row{background:var(--panel2);padding:11px;border-radius:12px}.summary-row small{display:block;color:var(--muted)}.summary-row b{font-size:20px}
+.toast{position:fixed;left:18px;right:18px;bottom:100px;background:#202631;color:white;padding:12px 15px;border-radius:12px;text-align:center;z-index:60;box-shadow:var(--shadow)}
+@media(min-width:600px){.metrics{grid-template-columns:repeat(3,1fr)}.parcel{padding:15px 16px 13px 18px}.parcel-name{font-size:16px}}
+
+#printArea{display:none}
+@media print{
+ @page{size:A4 portrait;margin:7mm}
+ body{display:block!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;font:8.5px/1.18 Arial,sans-serif!important}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block!important;color:#111!important;background:#fff!important}
+ #printArea h2{font-size:13px;margin:0 0 5px}
+ #printArea .print-sub{font-size:8px;margin:0 0 6px;color:#444}
+ #printArea table{border-collapse:collapse;width:100%;table-layout:fixed;font:8px/1.16 Arial,sans-serif}
+ #printArea thead{display:table-header-group}
+ #printArea tr{break-inside:avoid;page-break-inside:avoid}
+ #printArea td,#printArea th{border:1px solid #555;padding:3px 4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+ #printArea th{background:#eee;font-size:8px}
+ #printArea th:nth-child(1){width:7%}#printArea th:nth-child(2){width:21%}#printArea th:nth-child(3){width:19%}#printArea th:nth-child(4){width:17%}#printArea th:nth-child(5){width:7%}#printArea th:nth-child(6){width:29%}
+ #printArea td:nth-child(1){font-weight:bold}
+ #printArea .print-muted{color:#444}
+}
 </style>
 </head>
 <body>
-<div class="top">
-  <select id="tripSelect" aria-label="Рейс"></select>
-  <details id="menu"><summary aria-label="Меню">⋯</summary>
-    <input id="tripName" placeholder="Назва нового рейсу">
-    <div class="row"><button id="createBtn">Створити рейс</button></div>
-    <div class="row" id="tripActions"></div>
-    <div class="row"><button class="gray" id="backupBtn">💾 Копія</button><button class="gray" id="restoreBtn">♻️ Відновити</button></div>
-    <div class="row"><button class="gray" id="themeBtn">🌙 Темний фон</button></div>
-    <div class="row"><button class="gray" id="compactBtn">Компактний список</button><button class="red" id="deleteTripBtn">Видалити рейс</button></div>
-  </details>
-</div>
-<input type="file" id="restoreFile" accept=".json" hidden>
-<div id="status"></div>
-<div id="form" hidden>
-<input id="phone" type="tel" placeholder="Телефон">
-<input id="fullName" placeholder="Прізвище та ім’я">
-<input id="parcelNumber" inputmode="numeric" placeholder="Номер посилки">
-<input id="city" list="citiesList" placeholder="Місто">
-<datalist id="citiesList"></datalist>
-<input id="branch" placeholder="Відділення Нової Пошти">
-<input id="places" type="number" inputmode="numeric" placeholder="Кількість місць">
-<input id="volume" placeholder="Об’ємна вага, кг">
-<input id="weight" type="text" inputmode="decimal" placeholder="Фактична вага, кг">
-<input id="price" type="text" inputmode="decimal" placeholder="Ціна">
-<div class="row">
-  <label><input type="checkbox" id="ourPayment">Наша оплата</label>
-  <label><input type="checkbox" id="invoice">Рахунок</label>
-</div>
-<input id="note" placeholder="Примітка">
-<div class="row">
-  <button id="saveBtn">Додати посилку</button>
-  <button class="gray" id="cancelBtn">Закрити</button>
-  <button class="red" id="delBtn" data-a="del" hidden>Видалити посилку</button>
-</div>
-</div>
+<header class="header">
+  <div class="header-main"><div class="eyebrow">Облік відправлень</div><h1 id="headerTrip">Оберіть рейс</h1><div class="status" id="tripStatus"></div></div>
+  <button class="top-add" id="topAddBtn" hidden>＋ Посилка</button>
+  <button class="icon-btn" id="menuBtn" aria-label="Меню">•••</button>
+  <div class="menu" id="menu" hidden>
+    <button id="newTripBtn">🚚 Створити новий рейс</button>
+    <button id="backupBtn">💾 Резервна копія</button>
+    <button id="restoreBtn">♻️ Відновити копію</button>
+    <button id="themeBtn">☀️ / 🌙 Змінити тему</button>
+    <button id="driverBtn">👤 Експорт для водія</button>
+    <button id="customersBtn">👥 Клієнти та історія</button>
+    <button id="deleteTripBtn" class="danger">🗑 Видалити поточний рейс</button>
+  </div>
+</header>
 
-<input id="search" type="search" placeholder="🔍 Пошук: ім’я, телефон, номер">
-<div id="list"></div>
-<button id="addBtn">+ Додати посилку</button>
+<section id="tripPicker" class="panel" hidden>
+  <div class="form-title">Оберіть рейс</div><select id="tripSelect" class="field"></select>
+</section>
+
+<section id="metrics" class="metrics"></section>
+<section id="tripActions" class="actions" hidden>
+  <button class="action" id="closeTripBtn"><span>🔒</span>Закрити рейс</button>
+  <button class="action" id="excelBtn"><span>🟩</span>Excel</button>
+  <button class="action" id="printBtn"><span>🖨️</span>Друк / PDF</button>
+  <button class="action" id="shareBtn"><span>↗️</span>Підсумок</button>
+</section>
+
+<section id="parcelForm" class="form-panel" hidden>
+  <div class="form-title" id="formTitle">Нова посилка</div>
+  <div class="form-grid">
+    <input class="field" id="phone" type="tel" placeholder="Телефон">
+    <input class="field" id="fullName" placeholder="Прізвище та ім’я">
+    <input class="field" id="parcelNumber" inputmode="numeric" placeholder="Номер посилки">
+    <input class="field" id="city" list="citiesList" placeholder="Місто">
+    <datalist id="citiesList"></datalist>
+    <input class="field" id="branch" placeholder="Відділення / адреса">
+    <input class="field" id="places" type="number" min="0" inputmode="numeric" placeholder="Кількість місць">
+    <input class="field" id="volume" placeholder="Об’ємна вага, кг">
+    <input class="field" id="weight" inputmode="decimal" placeholder="Фактична вага, кг">
+    <input class="field" id="price" inputmode="decimal" placeholder="Ціна, €">
+    <input class="field full" id="note" placeholder="Примітка">
+  </div>
+  <div class="form-checks">
+    <label class="check"><input type="checkbox" id="ourPayment"> Наша оплата</label>
+    <label class="check"><input type="checkbox" id="invoice"> Рахунок</label>
+  </div>
+  <div class="detail-line"><b>Фото посилки</b> <span style="color:var(--muted)">(необов’язково)</span></div>
+  <div class="photo-box">
+    <img id="photoPreview" class="photo-preview" alt="Фото посилки" hidden>
+    <div style="flex:1;min-width:0"><div id="photoLabel" style="font-size:13px;color:var(--muted)">Фото ще не додано</div><label class="small-btn" for="photoInput" style="display:inline-block;margin-top:7px">📷 Додати фото</label><input id="photoInput" type="file" accept="image/*" capture="environment" hidden></div>
+    <button id="removePhotoBtn" type="button" hidden>✕</button>
+  </div>
+  <div class="form-buttons">
+    <button id="saveBtn">Зберегти</button><button class="secondary" id="cancelBtn">Скасувати</button><button class="danger" id="deleteParcelBtn" hidden>Видалити</button>
+  </div>
+</section>
+
+<section id="listArea">
+  <div class="search-row">
+    <input id="search" class="field" type="search" placeholder="Пошук: №, ПІБ, телефон, місто…">
+    <button class="icon-btn" id="filterReset" aria-label="Скинути фільтр">☷</button>
+  </div>
+  <div class="filter-scroll" id="filters"></div>
+  <div id="parcelList" class="list"></div>
+  <button class="primary-wide" id="addBtn">＋ Додати посилку</button>
+</section>
+
+<nav class="bottom-nav">
+  <button class="active" data-tab="parcels"><span>▦</span>Посилки</button>
+  <button data-tab="trips"><span>🚚</span>Рейси</button>
+  <button data-tab="summary"><span>▥</span>Підсумки</button>
+  <button data-tab="customers"><span>♙</span>Клієнти</button>
+</nav>
+<div id="modalRoot"></div>
+<div id="toast" class="toast" hidden></div>
+<input id="restoreFile" type="file" accept=".json,application/json" hidden>
 
 <script>
-const $ = id => document.getElementById(id);
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
-let parcels = load("parcels", []), trips = load("trips", []), clients = load("clients", {}),
-    userCities = load("userCities", []), tripStatuses = load("tripStatuses", {});
-let editId = null;
-const cities = ["Київ","Харків","Одеса","Дніпро","Львів","Запоріжжя","Вінниця","Полтава","Чернігів","Черкаси","Хмельницький","Житомир","Суми","Рівне","Івано-Франківськ","Тернопіль","Луцьк","Ужгород","Кропивницький","Миколаїв"];
-const fields = ["phone","fullName","parcelNumber","city","branch","places","volume","weight","price","note"];
+"use strict";
+const $=id=>document.getElementById(id);
+const DB_NAME="parcelPhotosDB", STORE="photos";
+let db=null, parcels=load("parcels",[]), trips=load("trips",[]), clients=load("clients",{}), userCities=load("userCities",[]), tripStatuses=load("tripStatuses",{});
+let editId=null, activeFilter="all", currentPhotoKey=null, pendingPhoto=null, activeTab="parcels", expanded=new Set(), filledPhone="";
+const cityDefaults=["Київ","Харків","Одеса","Дніпро","Львів","Запоріжжя","Вінниця","Полтава","Чернігів","Черкаси","Хмельницький","Житомир","Суми","Рівне","Івано-Франківськ","Тернопіль","Луцьк","Ужгород","Кропивницький","Миколаїв"];
+const filters=[["all","Усі"],["our","Наша оплата"],["invoice","Рахунок"],["now","Без ваги"],["noprice","Без ціни"],["nophone","Без телефону"]];
+const fields=["phone","fullName","parcelNumber","city","branch","places","volume","weight","price","note"];
+function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}}
+function persist(){try{for(const [k,v] of Object.entries({parcels,trips,clients,userCities,tripStatuses}))localStorage.setItem(k,JSON.stringify(v))}catch{toast("Не вдалося зберегти дані. Створіть резервну копію.")}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function n(v){return Number(String(v??"").replace(",", "."))||0}
+function round(v){return Math.round(v*100)/100}
+function currentTrip(){return $("tripSelect").value}
+function closed(t){return tripStatuses[t]==="closed"}
+function items(t=currentTrip()){return parcels.filter(p=>p.trip===t).sort((a,b)=>(parseInt(a.number)||0)-(parseInt(b.number)||0))}
+function toast(msg){$("toast").textContent=msg;$("toast").hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").hidden=true,2600)}
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
+function photoPut(key,blob){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(blob,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function photoGet(key){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly"),r=tx.objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})}
+function photoDelete(key){return new Promise(resolve=>{if(!key)return resolve();const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(key);tx.oncomplete=resolve;tx.onerror=resolve})}
+function photoData(blob){return new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>resolve(null);r.readAsDataURL(blob)})}
+function dataBlob(data){return fetch(data).then(r=>r.blob())}
+function safeName(s){return String(s).replace(/[\\/?*[\]:"<>|]/g,"-")}
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function tripStats(t){const a=items(t),sum=k=>round(a.reduce((s,p)=>s+n(p[k]),0));return{count:a.length,places:sum("places"),weight:sum("weight"),price:sum("price"),our:round(a.filter(p=>p.ourPayment).reduce((s,p)=>s+n(p.price),0)),invoice:a.filter(p=>p.invoice).length,noWeight:a.filter(p=>!n(p.weight)).length}}
+function renderHeader(){const t=currentTrip();$("headerTrip").textContent=t?`Рейс ${t}`:"Облік посилок";$("tripStatus").textContent=t?(closed(t)?"🔒 Рейс закритий":"● Рейс активний"):"Створіть або оберіть рейс";$("tripStatus").style.color=t&&closed(t)?"var(--orange)":"var(--green)";$("tripActions").hidden=!t;$("tripPicker").hidden=!trips.length}
+function renderMetrics(){const t=currentTrip();if(!t){$("metrics").innerHTML="";return}const s=tripStats(t);const metric=(label,value,ico)=>`<div class="metric"><span class="metric-icon">${ico}</span><div class="metric-label">${label}</div><div class="metric-value">${value}</div></div>`;$("metrics").innerHTML=metric("Посилки / місця",`${s.count} / ${s.places}`,"📦")+metric("Фактична вага",`${s.weight} кг`,"⚖️")+metric("Загальна сума",`${s.price} €`,"💶")+metric("Наша оплата",`${s.our} €`,"💳")+metric("З рахунком",s.invoice,"🧾")+metric("Без ваги",s.noWeight,"⚠️")}
+function matches(p){const q=$("search").value.trim().toLowerCase();const hay=[p.number,p.fullName,p.phone,p.city,p.branch,p.note].join(" ").toLowerCase();if(q&&!hay.includes(q))return false;switch(activeFilter){case"our":return !!p.ourPayment;case"invoice":return !!p.invoice;case"now":return !n(p.weight);case"noprice":return !n(p.price);case"nophone":return !String(p.phone||"").trim();default:return true}}
+function renderFilters(){const a=items();$("filters").innerHTML=filters.map(([key,label])=>{const count=key==="all"?a.length:a.filter(p=>{if(key==="our")return p.ourPayment;if(key==="invoice")return p.invoice;if(key==="now")return !n(p.weight);if(key==="noprice")return !n(p.price);return !String(p.phone||"").trim()}).length;return `<button class="chip ${activeFilter===key?"active":""}" data-filter="${key}">${label}<b>${count}</b></button>`}).join("")}
+function parcelCard(p){const missing=!n(p.weight);const cls=p.ourPayment?"our":p.invoice?"invoice":missing?"missing":"";const open=expanded.has(String(p.id));return `<article class="parcel ${cls} ${open?"expanded":""}" data-card="${esc(p.id)}">
+ <div class="parcel-head" data-expand="${esc(p.id)}"><div class="parcel-no">${esc(p.number||"—")}</div><div><div class="parcel-name">${esc(p.fullName||"Без імені")}</div><div class="parcel-place">${esc([p.city,p.branch].filter(Boolean).join(", ")||"Місто не вказано")}</div></div><div class="weights">Факт ${esc(p.weight||0)} кг<br>Об’єм ${esc(p.volume||"—")} кг</div><div class="chev">${open?"⌃":"›"}</div></div>
+ <div class="badges">${p.ourPayment?'<span class="badge our">✓ Наша оплата</span>':""}${p.invoice?'<span class="badge invoice">▤ Рахунок</span>':""}${missing?'<span class="badge warn">⚠ Без ваги</span>':""}</div>
+ <div class="parcel-meta"><span>▢ ${esc(p.places||0)} місць</span><span>€ ${esc(p.price||0)}</span>${p.note?`<span>✎ ${esc(p.note)}</span>`:""}${p.photoKey?`<img class="photo-thumb" data-photo="${esc(p.photoKey)}" alt="Фото посилки">`:""}</div>
+ <div class="parcel-details"><div class="detail-line">☎ <a href="tel:${esc(p.phone)}">${esc(p.phone||"Телефон не вказано")}</a></div><div class="detail-line">Місць: ${esc(p.places||0)} · Ціна: ${esc(p.price||0)} € ${p.invoice?"· рахунок":""}</div>${p.note?`<div class="detail-line">📝 ${esc(p.note)}</div>`:""}${p.photoKey?`<div class="detail-line"><button class="small-btn" data-view-photo="${esc(p.photoKey)}">📷 Переглянути фото</button></div>`:""}<div class="detail-actions"><button class="small-btn" data-edit="${esc(p.id)}">✎ Редагувати</button><button class="small-btn" data-duplicate="${esc(p.id)}">▣ Дублювати</button><button class="small-btn" data-customer="${esc(p.phone)}">👤 Історія клієнта</button></div></div>
+ </article>`}
+function renderList(){const t=currentTrip();renderFilters();$("topAddBtn").hidden=!t||closed(t)||!$("parcelForm").hidden;if(!t){$("parcelList").innerHTML=`<div class="empty">Поки немає рейсів.<br>Відкрийте меню та створіть перший рейс.</div>`;$("addBtn").hidden=true;return}$("addBtn").hidden=closed(t);const a=items().filter(matches);$("parcelList").innerHTML=a.length?a.map(parcelCard).join(""):`<div class="empty">Нічого не знайдено за цим фільтром.</div>`;document.querySelectorAll(".photo-thumb").forEach(async img=>{try{const b=await photoGet(img.dataset.photo);if(b)img.src=URL.createObjectURL(b)}catch{}})}
+function renderAll(){const sel=$("tripSelect"),old=sel.value;sel.innerHTML=trips.map(t=>`<option value="${esc(t)}">${closed(t)?"🔒 ":""}Рейс ${esc(t)}</option>`).join("");if(trips.includes(old))sel.value=old;else if(trips.length)sel.value=trips[trips.length-1];renderHeader();renderMetrics();renderList();$("closeTripBtn").innerHTML=closed(currentTrip())?'<span>🔓</span>Відкрити рейс':'<span>🔒</span>Закрити рейс';$("closeTripBtn").disabled=!currentTrip()}
+function showForm(show){$("parcelForm").hidden=!show;$("listArea").hidden=show;$("metrics").hidden=show;$("tripActions").hidden=show||!currentTrip();$("topAddBtn").hidden=show||!currentTrip()||closed(currentTrip());if(show)$("phone").focus()}
+function clearForm(){fields.forEach(id=>$(id).value="");filledPhone="";$("ourPayment").checked=false;$("invoice").checked=false;editId=null;currentPhotoKey=null;pendingPhoto=null;$("photoInput").value="";$("photoPreview").hidden=true;$("photoPreview").removeAttribute("src");$("photoLabel").textContent="Фото ще не додано";$("removePhotoBtn").hidden=true;$("deleteParcelBtn").hidden=true;$("formTitle").textContent="Нова посилка";$("saveBtn").textContent="Зберегти"}
+function nextNumber(){const nums=items().map(p=>parseInt(p.number)).filter(Number.isFinite);return nums.length?Math.max(...nums)+1:""}
+async function setPhotoPreview(blob){if(!blob){$("photoPreview").hidden=true;return}const url=URL.createObjectURL(blob);$("photoPreview").src=url;$("photoPreview").hidden=false;$("photoLabel").textContent="Фото додано";$("removePhotoBtn").hidden=false}
+async function compressImage(file){if(!file.type.startsWith("image/"))throw Error("Оберіть файл зображення");const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const scale=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);return await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",.78))}finally{URL.revokeObjectURL(url)}}
+async function startEdit(p){clearForm();editId=p.id;fields.forEach(f=>$(f).value=p[f==="parcelNumber"?"number":f]??"");$("ourPayment").checked=!!p.ourPayment;$("invoice").checked=!!p.invoice;currentPhotoKey=p.photoKey||null;$("formTitle").textContent=`Редагування посилки ${p.number}`;$("saveBtn").textContent="Зберегти зміни";$("deleteParcelBtn").hidden=false;if(currentPhotoKey)await setPhotoPreview(await photoGet(currentPhotoKey));showForm(true)}
+async function saveParcel(){const t=editId?parcels.find(p=>p.id===editId)?.trip:currentTrip();if(!t)return alert("Спочатку створіть рейс.");if(closed(t))return alert("Рейс закритий.");for(const f of ["weight","price","volume"]){const v=$(f).value.trim().replace(",",".");if(v&&(!Number.isFinite(Number(v))||Number(v)<0))return alert(`Перевірте поле «${$(f).placeholder}».`)}const v=id=>$(id).value.trim();if(!v("fullName")&&!v("phone"))return alert("Введіть ім’я або телефон.");const number=v("parcelNumber");if(number&&parcels.some(p=>p.trip===t&&String(p.number)===number&&p.id!==editId)&&!confirm(`Номер ${number} вже є в цьому рейсі. Зберегти?`))return;
+let photoKey=currentPhotoKey;if(pendingPhoto){photoKey=photoKey||`photo_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;await photoPut(photoKey,pendingPhoto)}
+const old=parcels.find(p=>p.id===editId);const data={id:old?old.id:`p_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,trip:t,number,fullName:v("fullName"),phone:v("phone"),city:v("city"),branch:v("branch"),places:Number(v("places"))||0,volume:v("volume"),weight:n(v("weight")),price:n(v("price")),ourPayment:$("ourPayment").checked,invoice:$("invoice").checked,note:v("note"),photoKey:photoKey||null};
+if(old&&old.photoKey&&old.photoKey!==photoKey)await photoDelete(old.photoKey);if(old)parcels=parcels.map(p=>p.id===old.id?data:p);else parcels.push(data);
+if(data.phone)clients[data.phone]={fullName:data.fullName,city:data.city,branch:data.branch};if(data.city&&!cityDefaults.includes(data.city)&&!userCities.includes(data.city))userCities.push(data.city);
+persist();const next=!old&&/^\d+$/.test(number)?Number(number)+1:"";clearForm();renderAll();showForm(false);if(next){$("parcelNumber").value=next}toast(old?"Зміни збережено":"Посилку додано")}
+function addParcel(){if(!currentTrip())return alert("Створіть рейс.");if(closed(currentTrip()))return alert("Рейс закритий.");clearForm();filterCities();$("parcelNumber").value=nextNumber();showForm(true)}
+function createTrip(){const name=prompt("Введіть назву або номер нового рейсу:");if(!name||!name.trim())return;const t=name.trim();if(trips.includes(t))return alert("Такий рейс вже існує.");trips.push(t);tripStatuses[t]="active";persist();renderAll();toast(`Створено рейс ${t}`)}
+function closeTrip(){const t=currentTrip();if(!t)return;if(closed(t)){tripStatuses[t]="active"}else{if(!confirm(`Закрити рейс ${t}? Редагування буде заблоковано.`))return;tripStatuses[t]="closed"}persist();renderAll()}
+function deleteTrip(){const t=currentTrip();if(!t)return;if(closed(t))return alert("Спочатку відкрийте рейс.");if(!confirm(`Видалити рейс ${t} разом з усіма посилками?`))return;const removed=parcels.filter(p=>p.trip===t);removed.forEach(p=>photoDelete(p.photoKey));parcels=parcels.filter(p=>p.trip!==t);trips=trips.filter(x=>x!==t);delete tripStatuses[t];persist();renderAll()}
+function exportExcel(){
+ const a=items().map(p=>({"Номер":p.number,"ПІБ":p.fullName,"Телефон":p.phone,"Місто":p.city,"Відділення":p.branch,"Місця":p.places,"Об’єм":p.volume,"Вага":p.weight,"Ціна":p.price,"Наша оплата":p.ourPayment?"✓":"","Рахунок":p.invoice?"✓":"","Примітка":p.note||""}));
+ if(!a.length)return alert("Немає даних для експорту.");
+ if(window.XLSX){
+  const ws=XLSX.utils.json_to_sheet(a);
+  ws["!cols"]=Object.keys(a[0]).map(k=>({wch:Math.min(Math.max(k.length,...a.map(r=>String(r[k]??"").length))+2,40)}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,safeName(currentTrip()).slice(0,31));
+  XLSX.writeFile(wb,`Рейс_${safeName(currentTrip())}.xlsx`);
+ }else{
+  const csv=[Object.keys(a[0]),...a.map(o=>Object.values(o))].map(row=>row.map(x=>`"${String(x??"").replace(/"/g,'""')}"`).join(";")).join("\n");
+  download(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),`Рейс_${safeName(currentTrip())}.csv`);
+ }
+}
+function driverExport(){const a=items().map(p=>({number:p.number,name:p.fullName,city:p.city,branch:p.branch,phone:p.phone,places:p.places,note:p.note}));if(!a.length)return alert("У рейсі немає посилок.");const rows=[["№","Отримувач","Місто","Відділення","Телефон","Місць","Примітка"],...a.map(p=>[p.number,p.name,p.city,p.branch,p.phone,p.places,p.note])];const csv=rows.map(r=>r.map(x=>`"${String(x??"").replace(/"/g,'""')}"`).join(";")).join("\n");download(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),`Водій_Рейс_${safeName(currentTrip())}.csv`)}
+function printTrip(){
+ const a=items();
+ if(!a.length)return alert("У рейсі немає посилок.");
+ let area=document.getElementById("printArea");
+ if(!area){area=document.createElement("section");area.id="printArea";document.body.appendChild(area)}
+ area.innerHTML=`<h2>Рейс ${esc(currentTrip())} — ${a.length} посилок</h2><p class="print-sub">Список відправлень · Дата друку: ${new Date().toLocaleDateString('uk-UA')}</p><table><thead><tr><th>№</th><th>Отримувач / телефон</th><th>Куди</th><th>Вантаж</th><th>Оплата</th><th>Примітка</th></tr></thead><tbody>${a.map(p=>`<tr><td>${esc(p.number)}</td><td>${esc(p.fullName)}<br><span class="print-muted">${esc(p.phone)}</span></td><td>${esc(p.city)}<br><span class="print-muted">${esc(p.branch)}</span></td><td>${esc(p.places)} місць<br>Факт ${esc(p.weight)}<br>Об’єм ${esc(p.volume)}</td><td>${p.ourPayment?"✓":""}</td><td>${esc(p.note)}</td></tr>`).join("")}</tbody></table>`;
+ // Виклик напряму з натискання користувача: без window.open та popup-блокування iOS.
+ window.print();
+}
+async function backup(){const photos={};for(const p of parcels){if(p.photoKey){const b=await photoGet(p.photoKey);if(b)photos[p.photoKey]=await photoData(b)}}const data={version:"5.1",exportDate:new Date().toISOString(),parcels,trips,clients,userCities,tripStatuses,photos};download(new Blob([JSON.stringify(data)],{type:"application/json"}),`Backup_${new Date().toISOString().slice(0,10)}.json`)}
+async function restore(file){try{const b=JSON.parse(await file.text());if(!Array.isArray(b.parcels)||!Array.isArray(b.trips))throw Error();if(!confirm("Поточні дані будуть замінені резервною копією. Продовжити?"))return;parcels=b.parcels.map(p=>({...p,id:p.id??`p_${Date.now()}_${Math.random()}`,trip:String(p.trip??""),number:String(p.number??"")}));trips=[...new Set([...b.trips.map(String),...parcels.map(p=>p.trip).filter(Boolean)])];clients=b.clients||{};userCities=b.userCities||[];tripStatuses=b.tripStatuses||{};for(const [key,data] of Object.entries(b.photos||{})){if(data)await photoPut(key,await dataBlob(data))}persist();renderAll();toast(`Відновлено посилок: ${parcels.length}`)}catch{alert("Не вдалося прочитати резервну копію.")}}
+function showModal(title,body){$("modalRoot").innerHTML=`<div class="modal-backdrop" id="backdrop"><div class="modal"><h2>${title}</h2>${body}<div class="modal-actions"><button id="modalClose">Закрити</button></div></div></div>`;$("modalClose").onclick=()=>$("modalRoot").innerHTML="";$("backdrop").onclick=e=>{if(e.target.id==="backdrop")$("modalRoot").innerHTML=""}}
+async function viewPhoto(key){const b=await photoGet(key);if(!b)return toast("Фото не знайдено.");const url=URL.createObjectURL(b);showModal("Фото посилки",`<img class="photo-view" src="${url}" alt="Фото посилки">`)}
+function customerHistory(phone){if(!phone)return toast("У посилки немає телефону.");const a=parcels.filter(p=>p.phone===phone);const body=`<div class="detail-line"><b>${esc(phone)}</b></div>${a.map(p=>`<div class="detail-line">Рейс ${esc(p.trip)} · № ${esc(p.number)} · ${esc(p.fullName)} · ${esc(p.city)} · ${esc(p.price)} €</div>`).join("")}`;showModal("Історія клієнта",body)}
+function showCustomers(){const keys=[...new Set(parcels.map(p=>p.phone).filter(Boolean))];const body=keys.length?keys.map(phone=>{const a=parcels.filter(p=>p.phone===phone);return `<div class="detail-line"><button class="small-btn" data-modal-customer="${esc(phone)}">${esc(a[0].fullName||phone)} · ${esc(phone)} · ${a.length} відправлень</button></div>`}).join(""):"Клієнтів поки немає.";showModal("Клієнти",body);document.querySelectorAll("[data-modal-customer]").forEach(b=>b.onclick=()=>customerHistory(b.dataset.modalCustomer))}
+function showSummary(){const stats=trips.map(t=>({t,...tripStats(t)}));const body=`<div class="summary-grid">${stats.map(s=>`<div class="summary-row"><small>Рейс ${esc(s.t)}</small><b>${s.count} пос.</b><div class="detail-line">${s.weight} кг · ${s.price} €</div><div class="detail-line">Наша оплата: ${s.our} €</div></div>`).join("")}</div>`;showModal("Підсумки по рейсах",body)}
 
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const num = x => Number(String(x).replace(",", ".")) || 0;
-const round = n => Math.round(n * 100) / 100;
-const isClosed = t => tripStatuses[t] === "closed";
-const tripItems = t => parcels.filter(p => p.trip === t)
-  .sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
-
-function save() {
-  try {
-    Object.entries({parcels, trips, clients, userCities, tripStatuses})
-      .forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v)));
-  } catch { alert("Не вдалося зберегти дані. Зробіть резервну копію!"); }
+function digits(value){
+ const d=String(value??"").replace(/\D/g,"");
+ return d.length>=9?d.slice(-9):"";
+}
+function filterCities(){
+ const q=$("city").value.trim().toLocaleLowerCase("uk");
+ const all=[...cityDefaults,...userCities,...Object.values(clients).map(c=>c.city),...parcels.map(p=>p.city)];
+ const unique=[...new Set(all.filter(Boolean))];
+ $("citiesList").innerHTML=unique
+  .filter(city=>city.toLocaleLowerCase("uk").includes(q))
+  .slice(0,80)
+  .map(city=>`<option value="${esc(city)}">`).join("");
+}
+function fillClient(){
+ const key=digits($("phone").value);
+ if(!key||editId||key===filledPhone)return;
+ const previous=[...parcels].reverse().find(p=>digits(p.phone)===key);
+ const saved=Object.entries(clients).find(([phone])=>digits(phone)===key)?.[1];
+ const data=previous||saved;
+ if(!data)return;
+ filledPhone=key;
+ if(data.fullName)$("fullName").value=data.fullName;
+ if(data.city)$("city").value=data.city;
+ if(data.branch)$("branch").value=data.branch;
+ filterCities();
 }
 
-function render(selected) {
-  const sel = $("tripSelect"), current = selected || sel.value;
-  sel.innerHTML = trips.map(t => `<option value="${esc(t)}">${isClosed(t) ? "🔒 " : ""}${esc(t)}</option>`).join("");
-  if (trips.includes(current)) sel.value = current;
-  filterCities();
-  renderList();
+function toggleMenu(){ $("menu").hidden=!$("menu").hidden }
+$("menuBtn").onclick=toggleMenu;$("newTripBtn").onclick=()=>{toggleMenu();createTrip()};$("backupBtn").onclick=()=>{toggleMenu();backup()};$("restoreBtn").onclick=()=>{toggleMenu();$("restoreFile").click()};$("themeBtn").onclick=()=>{document.documentElement.classList.toggle("light");localStorage.setItem("theme",document.documentElement.classList.contains("light")?"light":"dark");toggleMenu()};$("driverBtn").onclick=()=>{toggleMenu();driverExport()};$("customersBtn").onclick=()=>{toggleMenu();showCustomers()};$("deleteTripBtn").onclick=()=>{toggleMenu();deleteTrip()};
+$("tripSelect").onchange=()=>{activeFilter="all";$("search").value="";renderAll()};$("closeTripBtn").onclick=closeTrip;$("excelBtn").onclick=exportExcel;$("printBtn").onclick=printTrip;$("shareBtn").onclick=()=>{const text=`Рейс ${currentTrip()}: ${tripStats(currentTrip()).count} посилок`;if(navigator.share)navigator.share({title:"Рейс",text}).catch(()=>{});else navigator.clipboard?.writeText(text).then(()=>toast("Підсумок скопійовано"))};
+$("addBtn").onclick=addParcel;$("topAddBtn").onclick=addParcel;$("saveBtn").onclick=saveParcel;$("cancelBtn").onclick=()=>{clearForm();showForm(false);renderAll()};$("deleteParcelBtn").onclick=async()=>{const p=parcels.find(x=>x.id===editId);if(!p||!confirm(`Видалити посилку ${p.number}?`))return;await photoDelete(p.photoKey);parcels=parcels.filter(x=>x.id!==editId);persist();clearForm();showForm(false);renderAll()};
+$("photoInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pendingPhoto=await compressImage(f);await setPhotoPreview(pendingPhoto)}catch(err){alert(err.message||"Не вдалося обробити фото")}};
+$("removePhotoBtn").onclick=()=>{pendingPhoto=null;currentPhotoKey=null;$("photoPreview").hidden=true;$("photoLabel").textContent="Фото не додано";$("removePhotoBtn").hidden=true;$("photoInput").value=""};
+["input","change","blur"].forEach(ev=>$("phone").addEventListener(ev,fillClient));
+$("city").addEventListener("input",filterCities);
+$("city").addEventListener("focus",filterCities);
+$("search").oninput=renderList;$("filterReset").onclick=()=>{activeFilter="all";$("search").value="";renderList()};$("filters").onclick=e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;renderList()};
+$("parcelList").onclick=async e=>{const photo=e.target.closest("[data-photo],[data-view-photo]");if(photo){await viewPhoto(photo.dataset.photo||photo.dataset.viewPhoto);return}const edit=e.target.closest("[data-edit]");if(edit){const p=parcels.find(x=>String(x.id)===edit.dataset.edit);if(p)startEdit(p);return}const dup=e.target.closest("[data-duplicate]");if(dup){const p=parcels.find(x=>String(x.id)===dup.dataset.duplicate);if(p){await startEdit({...p,id:null,number:nextNumber(),photoKey:null});editId=null;if(p.photoKey){pendingPhoto=await photoGet(p.photoKey);if(pendingPhoto)await setPhotoPreview(pendingPhoto)}$("formTitle").textContent="Копія посилки";$("saveBtn").textContent="Зберегти копію"}return}const customer=e.target.closest("[data-customer]");if(customer){customerHistory(customer.dataset.customer);return}const head=e.target.closest("[data-expand]");if(head){const id=head.dataset.expand;expanded.has(id)?expanded.delete(id):expanded.add(id);renderList()}};
+$("restoreFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)await restore(f)};
+document.querySelectorAll(".bottom-nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".bottom-nav button").forEach(x=>x.classList.toggle("active",x===b));const tab=b.dataset.tab;if(tab==="trips"){showModal("Рейси",`${trips.map(t=>`<div class="detail-line"><button class="small-btn" data-select-trip="${esc(t)}">${closed(t)?"🔒 ":""}Рейс ${esc(t)} · ${items(t).length} посилок</button></div>`).join("")||"Рейсів поки немає."}`);document.querySelectorAll("[data-select-trip]").forEach(x=>x.onclick=()=>{ $("tripSelect").value=x.dataset.selectTrip;$("modalRoot").innerHTML="";renderAll()});return}if(tab==="summary"){showSummary();return}if(tab==="customers"){showCustomers();return}clearForm();showForm(false);renderAll()});
+$("menu").hidden=true;
+try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light")}catch{}
+(async()=>{try{await openDB()}catch{toast("Сховище фото недоступне в цьому браузері.")}renderAll()})();
+</script>
+<script>
+/* ===== Виправлення до версії 5.1 ===== */
+function drawSheets(trip) {
+  const list = items(trip), per = 20, total = Math.ceil(list.length / per);
+  const cols = [["№",90],["Отримувач",340],["Куди",330],["Вантаж",180],["Опл.",60],["Примітка",190]];
+  return Array.from({length: total}, (_, page) => {
+    const c = document.createElement("canvas"); c.width = 1240; c.height = 1754;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 1240, 1754);
+    g.fillStyle = g.strokeStyle = "#000"; g.textBaseline = "top";
+    g.font = "bold 32px Arial";
+    g.fillText(`Рейс ${trip} · аркуш ${page + 1} з ${total} · посилок ${list.length}`, 25, 30);
+    const cell = (parts, x, y, w, h) => {
+      g.strokeRect(x, y, w, h);
+      let size = 22, lines;
+      for (;;) {
+        lines = [];
+        parts.forEach((part, i) => {
+          g.font = `${i ? "" : "bold "}${size}px Arial`;
+          let line = "";
+          for (const ch of String(part ?? "").split(/(\s+)/)) {
+            for (const piece of g.measureText(ch).width > w - 12 ? [...ch] : [ch]) {
+              if (line && g.measureText(line + piece).width > w - 12) { lines.push([line.trim(), g.font]); line = ""; }
+              line += piece;
+            }
+          }
+          if (line.trim()) lines.push([line.trim(), g.font]);
+        });
+        if (lines.length * size * 1.15 <= h - 8 || size <= 12) break;
+        size--;
+      }
+      lines.slice(0, Math.floor((h - 8) / (size * 1.15))).forEach(([t, f], i) => { g.font = f; g.fillText(t, x + 6, y + 6 + i * size * 1.15); });
+    };
+    let x = 25;
+    cols.forEach(([name, w]) => { cell([name], x, 85, w, 40); x += w; });
+    list.slice(page * per, (page + 1) * per).forEach((p, row) => {
+      const data = [[p.number], [p.fullName, p.phone], [p.city, p.branch],
+        [`${p.places || 0} міс.`, `факт ${p.weight || "—"}`, `об’єм ${p.volume || "—"}`],
+        [p.ourPayment ? "✓" : ""], ["", p.note]];
+      let x = 25;
+      cols.forEach(([, w], i) => { cell(data[i], x, 125 + row * 80, w, 80); x += w; });
+    });
+    return c;
+  });
 }
 
-function filterCities() {
-  const q = $("city").value.trim().toLowerCase();
-  const all = [...cities, ...userCities, ...Object.values(clients).map(c => c.city), ...parcels.map(p => p.city)];
-  $("citiesList").innerHTML = [...new Set(all.filter(Boolean))]
-    .filter(c => c.toLowerCase().includes(q))
-    .map(c => `<option value="${esc(c)}">`).join("");
-}
-
-function nextNumber() {
-  const nums = tripItems($("tripSelect").value).map(p => parseInt(p.number)).filter(n => !isNaN(n));
-  return nums.length ? Math.max(...nums) + 1 : "";
-}
-
-function showForm(on) {
-  on = on && (editId !== null || (trips.length > 0 && !isClosed($("tripSelect").value)));
-  $("form").hidden = !on;
-  $("addBtn").hidden = on || !trips.length || isClosed($("tripSelect").value);
-}
-
-function card(p, searching) {
-  return `<div class="card"><span class="num">${esc(p.number)}</span><div>
-    <b>${esc(p.fullName)}</b>${searching ? ` (рейс ${esc(p.trip)})` : ""}<br>
-    ${esc(p.city)}, ${esc(p.branch)}<br>
-    <span class="extra"><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a><br>Місць: ${esc(p.places)}<br></span>
-    Фактична вага: <b>${esc(p.weight)} кг</b><br>
-    Об’ємна вага: <b>${p.volume ? esc(p.volume) : "—"}</b><br>
-    <span class="extra">${esc(p.price)} €${p.invoice ? " · рахунок" : ""}${p.note ? `<br>📝 ${esc(p.note)}` : ""}<br></span>
-    ${p.ourPayment ? '<span class="tag">✓ Наша оплата</span>' : ""}
-  </div>${isClosed(p.trip) ? "" : `<button data-a="edit" data-id="${esc(p.id)}" aria-label="Змінити">✎</button>`}</div>`;
-}
-
-function renderList() {
-  const t = $("tripSelect").value, q = $("search").value.trim().toLowerCase();
-  const all = tripItems(t);
-  const items = q ? parcels.filter(p => [p.fullName, p.phone, p.number].join(" ").toLowerCase().includes(q)) : all;
-  const sum = k => round(all.reduce((a, p) => a + (Number(p[k]) || 0), 0));
-  const btn = (a, text) => `<button data-a="${a}" data-t="${esc(t)}">${text}</button>`;
-  $("tripActions").innerHTML = t ? (isClosed(t) ? btn("open", "🔓 Відкрити") : btn("close", "🔒 Закрити")) + btn("excel", "Excel") + btn("print", "🖨 Друк / PNG") : "";
-  $("status").innerHTML = !t ? `<div class="msg">Створіть рейс у меню ⋯</div>` :
-    `<div class="sub">Посилок: ${all.length} · місць: ${sum("places")} · факт. вага: ${sum("weight")} кг · ${sum("price")} €</div>` +
-    (isClosed(t) ? `<div class="msg">🔒 Рейс закритий</div>` : "");
-  $("list").innerHTML = items.map(p => card(p, q)).join("");
-  showForm(!$("form").hidden);
-}
-
-function resetForm(keepNumber) {
-  fields.forEach(f => { if (!(keepNumber && f === "parcelNumber")) $(f).value = ""; });
-  $("ourPayment").checked = $("invoice").checked = false;
-  editId = null;
-  filledPhone = "";
-  $("saveBtn").textContent = "Додати посилку";
-  $("delBtn").hidden = true;
-}
-
-function saveParcel() {
-  const old = parcels.find(p => p.id === editId);
-  const trip = old ? old.trip : $("tripSelect").value;
-  if (!trip) return alert("Створіть рейс!");
-  for (const f of ["weight", "price"]) {
-    const x = $(f).value.trim().replace(",", ".");
-    if (x && isNaN(Number(x))) return alert(`Перевірте поле «${$(f).placeholder}»: потрібне число.`);
+async function printSheets() {
+  const trip = currentTrip();
+  if (!items(trip).length) return alert("У рейсі немає посилок.");
+  const files = [];
+  for (const [i, c] of drawSheets(trip).entries()) {
+    const blob = await new Promise(done => c.toBlob(done, "image/png"));
+    files.push(new File([blob], `Рейс_${safeName(trip)}_${i + 1}.png`, {type: "image/png"}));
   }
-  if (isClosed(trip)) return alert("Рейс закритий 🔒");
-  const v = id => $(id).value.trim();
-  if (!v("fullName") && !v("phone")) return alert("Введіть ім’я або телефон.");
-  const number = v("parcelNumber");
-  if (number && parcels.some(p => p.trip === trip && String(p.number) === number && p.id !== editId)
-      && !confirm(`Номер ${number} вже є в цьому рейсі. Зберегти?`)) return;
-
-  const data = {
-    id: old ? old.id : Date.now(), trip, number,
-    fullName: v("fullName"), phone: v("phone"), city: v("city"), branch: v("branch"),
-    places: Number(v("places")) || 0, volume: v("volume"),
-    weight: num(v("weight")), price: num(v("price")),
-    ourPayment: $("ourPayment").checked, invoice: $("invoice").checked, note: v("note")
+  showModal("Аркуші готові", `<button class="primary-wide" id="sendSheets">🖨️ Друкувати / надіслати (${files.length})</button>`);
+  $("sendSheets").onclick = () => {
+    if (navigator.canShare && navigator.canShare({files})) navigator.share({files}).catch(() => {});
+    else files.forEach(f => download(f, f.name));
   };
-  if (data.phone) clients[data.phone] = {fullName: data.fullName, city: data.city, branch: data.branch};
-  if (data.city && !cities.includes(data.city) && !userCities.includes(data.city)) userCities.push(data.city);
-  if (old) parcels = parcels.map(p => p.id === old.id ? data : p);
-  else parcels.push(data);
-
-  const next = !old && /^\d+$/.test(number);
-  resetForm(next);
-  if (next) $("parcelNumber").value = Number(number) + 1;
-  if (old) showForm(false);
-  save();
-  render();
 }
+$("printBtn").onclick = printSheets;
 
-function edit(p) {
-  editId = p.id;
-  fields.forEach(f => $(f).value = p[f === "parcelNumber" ? "number" : f] ?? "");
-  $("ourPayment").checked = p.ourPayment;
-  $("invoice").checked = p.invoice;
-  $("saveBtn").textContent = `Зберегти зміни (рейс ${p.trip})`;
-  $("delBtn").hidden = false;
-  $("delBtn").dataset.id = p.id;
-  showForm(true);
-  $("phone").scrollIntoView({behavior: "smooth"});
-}
-
-/* Аркуші для PNG і друку: без ціни та рахунку */
-function sheets(trip) {
-  const items = tripItems(trip), size = 20, total = Math.ceil(items.length / size);
-  const td = "border:1px solid #000;padding:4px 5px;vertical-align:top;text-align:left;overflow-wrap:anywhere;";
-  return Array.from({length: total}, (_, i) => `
-  <div class="sheet" style="font-family:Arial,sans-serif;color:#000;background:#fff">
-    <h2 style="margin:0 0 10px">Рейс ${esc(trip)} (${i + 1}/${total})</h2>
-    <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:18px;line-height:1.2">
-      <tr>${[["№",8],["Отримувач",28],["Куди",28],["Вантаж",15],["Оплата",9],["Примітка",12]]
-        .map(([n, w]) => `<th style="${td}width:${w}%">${n}</th>`).join("")}</tr>
-      ${items.slice(i * size, (i + 1) * size).map(p => `<tr>
-        <td style="${td}"><b>${esc(p.number)}</b></td>
-        <td style="${td}"><b>${esc(p.fullName)}</b><br>${esc(p.phone)}</td>
-        <td style="${td}"><b>${esc(p.city)}</b><br>${esc(p.branch)}</td>
-        <td style="${td}">${esc(p.places)} м<br>факт ${esc(p.weight)}<br>об’єм ${esc(p.volume)}</td>
-        <td style="${td}text-align:center">${p.ourPayment ? "✓" : ""}</td>
-        <td style="${td}">${esc(p.note)}</td>
-      </tr>`).join("")}
-    </table>
-  </div>`);
-}
-
-function download(blob, name) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-}
-
-const safeName = t => t.replace(/[\\\/?*\[\]:"<>|]/g, "-");
-
-async function makeImages(trip) {
-  const box = document.createElement("div");
-  box.style.cssText = "position:fixed;left:-9999px;top:0;width:1120px;background:#fff";
-  document.body.appendChild(box);
-  try {
-    const blobs = [];
-    for (const page of sheets(trip)) {
-      box.innerHTML = `<div style="padding:16px">${page}</div>`;
-      const canvas = await html2canvas(box, {scale: 2, backgroundColor: "#fff"});
-      blobs.push(await new Promise(done => canvas.toBlob(done, "image/png")));
-    }
-    return blobs;
-  } finally {
-    box.remove();
-  }
-}
-
-/* iPhone відкриває меню «Поділитися» лише після натискання, тому спершу готуємо файли, потім показуємо кнопку */
-async function shareSheets(trip) {
-  if (!tripItems(trip).length) return alert("У цьому рейсі немає посилок.");
-  $("shareBox")?.remove();
-  const bar = document.createElement("div");
-  bar.id = "shareBox";
-  bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:20px;z-index:10;background:var(--card);padding:10px;border-radius:16px;box-shadow:0 4px 20px #0008";
-  bar.innerHTML = `<button style="width:100%" disabled>Готую аркуші…</button><button class="gray" style="width:100%">Закрити</button>`;
-  document.body.appendChild(bar);
-  const [go, close] = bar.querySelectorAll("button");
-  close.onclick = () => bar.remove();
-  try {
-    const name = `Рейс_${safeName(trip)}`;
-    const blobs = await makeImages(trip);
-    const files = blobs.map((b, i) => new File([b], `${name}_${i + 1}.png`, {type: "image/png"}));
-    go.disabled = false;
-    if (navigator.canShare && navigator.canShare({files})) {
-      go.textContent = `🖨 Друкувати / надіслати (${files.length} арк.)`;
-      go.onclick = () => navigator.share({files}).then(() => bar.remove()).catch(() => {});
-    } else {
-      go.textContent = "Завантажити PNG";
-      go.onclick = () => files.forEach(f => download(f, f.name));
-    }
-  } catch {
-    bar.remove();
-    alert("Не вдалося підготувати аркуші. Перевірте інтернет.");
-  }
-}
-
-function exportExcel(trip) {
-  const data = tripItems(trip).map(p => ({
-    "Номер": p.number, "ПІБ": p.fullName, "Телефон": p.phone, "Місто": p.city, "Відділення": p.branch,
-    "Місця": p.places, "Об’єм": p.volume, "Вага": p.weight, "Ціна": p.price,
-    "Наша оплата": p.ourPayment ? "✓" : "", "Рахунок": p.invoice ? "✓" : "", "Примітка": p.note || ""
-  }));
-  if (!data.length) return alert("Немає даних!");
-  const ws = XLSX.utils.json_to_sheet(data);
-  ws["!cols"] = Object.keys(data[0]).map(k => ({wch: Math.min(Math.max(k.length, ...data.map(r => String(r[k] ?? "").length)) + 2, 40)}));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, safeName(trip).slice(0, 31));
-  XLSX.writeFile(wb, `Рейс_${safeName(trip)}.xlsx`);
-}
-
-document.addEventListener("click", e => {
-  const b = e.target.closest("[data-a]");
-  if (!b) return;
-  $("menu").open = false;
-  const {a, t, id} = b.dataset;
-  const p = parcels.find(x => String(x.id) === id);
-  if (a === "close") {
-    if (!confirm("Закрити рейс? Зміни будуть заблоковані.")) return;
-    tripStatuses[t] = "closed";
-    if (parcels.some(x => x.id === editId && x.trip === t)) resetForm();
-  }
-  if (a === "open") tripStatuses[t] = "active";
-  if (a === "excel") return exportExcel(t);
-  if (a === "print") return shareSheets(t);
-  if (a === "edit") return edit(p);
-  if (a === "del") {
-    if (!confirm(`Видалити посилку ${p.number} ${p.fullName}?`)) return;
-    if (editId === p.id) resetForm();
-    parcels = parcels.filter(x => x !== p);
-    showForm(false);
-  }
-  save();
-  render();
+/* закритий рейс: не можна редагувати, дублювати чи видаляти */
+const listClick = $("parcelList").onclick;
+$("parcelList").onclick = e => {
+  if (closed(currentTrip()) && e.target.closest("[data-edit],[data-duplicate]")) return alert("Рейс закритий.");
+  return listClick(e);
+};
+/* у копії посилки кнопка «Видалити» не потрібна */
+$("parcelList").addEventListener("click", e => {
+  if (e.target.closest("[data-duplicate]")) setTimeout(() => $("deleteParcelBtn").hidden = true, 300);
 });
 
-$("createBtn").onclick = () => {
-  const name = $("tripName").value.trim();
-  if (!name) return;
-  if (trips.includes(name)) return alert("Такий рейс вже існує!");
-  trips.push(name);
-  $("menu").open = false;
-  resetForm();
-  tripStatuses[name] = "active";
-  $("tripName").value = "";
-  save();
-  render(name);
+/* після нової посилки одразу відкривається наступна */
+$("saveBtn").onclick = async () => {
+  const before = parcels.length;
+  await saveParcel();
+  if (parcels.length > before) addParcel();
 };
+</script>
+<script>
+/* ===== Нова Пошта: ключ та довідник міст і відділень ===== */
+(() => {
+  const getKey = () => localStorage.getItem("npKey") || "";
+  const button = document.createElement("button");
+  button.textContent = "🔑 Ключ Нової Пошти";
+  button.onclick = () => {
+    $("menu").hidden = true;
+    const value = prompt("Вставте ключ API (порожньо — прибрати):", getKey());
+    if (value === null) return;
+    localStorage.setItem("npKey", value.trim());
+    useLists();
+    toast(value.trim() ? "Ключ збережено на цьому телефоні" : "Ключ прибрано");
+  };
+  $("menu").insertBefore(button, $("deleteTripBtn"));
 
-$("deleteTripBtn").onclick = () => {
-  const t = $("tripSelect").value;
-  if (!t) return;
-  if (isClosed(t)) return alert("Спочатку відкрийте рейс.");
-  if (!confirm(`Видалити рейс «${t}» і всі його посилки?`)) return;
-  trips = trips.filter(x => x !== t);
-  parcels = parcels.filter(p => p.trip !== t);
-  delete tripStatuses[t];
-  resetForm();
-  save();
-  render();
-};
-
-$("backupBtn").onclick = () => {
-  const data = {parcels, trips, clients, userCities, tripStatuses, exportDate: new Date().toISOString(), version: "4.0"};
-  download(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}), `Backup_${data.exportDate.slice(0, 10)}.json`);
-};
-
-$("restoreBtn").onclick = () => $("restoreFile").click();
-$("restoreFile").onchange = async e => {
-  const file = e.target.files[0];
-  e.target.value = "";
-  if (!file || !confirm("Поточні дані будуть замінені резервною копією. Продовжити?")) return;
-  try {
-    const b = JSON.parse(await file.text());
-    if (!Array.isArray(b.parcels)) throw new Error();
-    parcels = b.parcels.map(p => ({...p, trip: String(p.trip ?? ""), number: String(p.number ?? "")}));
-    trips = [...new Set([...(b.trips || []).map(String), ...parcels.map(p => p.trip).filter(Boolean)])];
-    clients = b.clients || {};
-    userCities = b.userCities || userCities;
-    tripStatuses = b.tripStatuses || tripStatuses;
-    resetForm();
-    save();
-    render();
-    alert(`Відновлено посилок: ${parcels.length}`);
-  } catch {
-    alert("Невірний файл резервної копії.");
+  const cityList = document.createElement("datalist"), branchList = document.createElement("datalist");
+  cityList.id = "npCities"; branchList.id = "npBranches";
+  document.body.append(cityList, branchList);
+  function useLists() {
+    $("city").setAttribute("list", getKey() ? "npCities" : "citiesList");
+    if (getKey()) $("branch").setAttribute("list", "npBranches"); else $("branch").removeAttribute("list");
   }
-};
 
-/* ім’я, місто та відділення за номером телефону */
-let filledPhone = "";
-function fillClient() {
-  const key = $("phone").value.trim();
-  if (!key || editId || key === filledPhone) return;
-  const last = [...parcels].reverse().find(p => p.phone === key);
-  const data = last || clients[key];
-  if (!data) return;
-  filledPhone = key;
-  ["fullName","city","branch"].forEach(f => $(f).value = data[f] || "");
-}
-["input","change","blur"].forEach(ev => $("phone").addEventListener(ev, fillClient));
-$("city").addEventListener("input", filterCities);
+  let warned = false;
+  async function ask(calledMethod, methodProperties) {
+    const r = await fetch("https://api.novaposhta.ua/v2.0/json/", {
+      method: "POST",
+      body: JSON.stringify({apiKey: getKey(), modelName: "Address", calledMethod, methodProperties})
+    });
+    const j = await r.json();
+    if (!j.success) throw new Error((j.errors || []).join(", "));
+    return j.data;
+  }
 
-fields.forEach((id, i) => $(id).addEventListener("keydown", e => {
-  if (e.key !== "Enter") return;
-  e.preventDefault();
-  i < fields.length - 1 ? $(fields[i + 1]).focus() : saveParcel();
-}));
+  function suggest(input, list, method, params, toOption) {
+    let timer, last = 0;
+    const run = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const props = getKey() && params();
+        if (!props) return;
+        const id = ++last;
+        try {
+          const data = await ask(method, props);
+          if (id === last) list.innerHTML = data.map(toOption).join("");
+        } catch (e) {
+          if (!warned) { warned = true; toast("Нова Пошта: " + (e.message || "немає зв’язку")); }
+        }
+      }, 350);
+    };
+    input.addEventListener("input", run);
+    input.addEventListener("focus", run);
+  }
 
-$("saveBtn").onclick = saveParcel;
-$("cancelBtn").onclick = () => { resetForm(); showForm(false); };
-$("addBtn").onclick = () => { showForm(true); $("parcelNumber").value = nextNumber(); $("phone").focus(); };
-$("compactBtn").onclick = () => $("list").classList.toggle("compact");
-$("tripSelect").onchange = () => { resetForm(); showForm(false); renderList(); };
-$("search").oninput = renderList;
+  suggest($("city"), cityList, "getCities",
+    () => $("city").value.trim().length >= 2 && {FindByString: $("city").value.trim(), Limit: "20"},
+    c => `<option value="${esc(c.Description)}">${esc(c.AreaDescription || "")}</option>`);
+  suggest($("branch"), branchList, "getWarehouses",
+    () => $("city").value.trim() && {CityName: $("city").value.trim(), FindByString: $("branch").value.trim(), Limit: "40"},
+    w => `<option value="${esc(w.Number)}">${esc(w.Description)}</option>`);
+  useLists();
+})();
+</script>
+<script>
+/* ===== Нова Пошта: створення ТТН (відправлення: Чернівці, відділення 1) ===== */
+(() => {
+  const FROM_CITY = "Чернівці", FROM_WH = "1", COST = 5000, ABOUT = "Особисті речі";
+  async function np(modelName, calledMethod, methodProperties) {
+    const apiKey = localStorage.getItem("npKey");
+    if (!apiKey) throw new Error("Спочатку введіть ключ: ••• → Ключ Нової Пошти");
+    const r = await fetch("https://api.novaposhta.ua/v2.0/json/", {method: "POST", body: JSON.stringify({apiKey, modelName, calledMethod, methodProperties})});
+    const j = await r.json();
+    if (!j.success) throw new Error([...(j.errors || []), ...(j.warnings || [])].join("; ") || "Помилка Нової Пошти");
+    return j.data;
+  }
+  const phone380 = v => { const d = digits(v); return d ? "380" + d : ""; };
+  async function cities(name) { return np("Address", "getCities", {FindByString: name, Limit: "20"}); }
+  async function warehouse(cityRef, number) {
+    const list = await np("Address", "getWarehouses", {CityRef: cityRef, FindByString: number, Limit: "100"});
+    const w = list.find(x => String(x.Number) === number);
+    if (!w) throw new Error(`Відділення №${number} не знайдено`);
+    return w;
+  }
+  const num = id => Number($(id).value.replace(",", "."));
+  const field = (id, label, value) => `<div class="detail-line">${label}<input class="field" id="${id}" value="${esc(value)}"></div>`;
 
-function setTheme(dark) {
-  document.documentElement.classList.toggle("dark", dark);
-  $("themeBtn").textContent = dark ? "☀️ Світлий фон" : "🌙 Темний фон";
-}
-let theme = null;
-try { theme = localStorage.getItem("theme"); } catch {}
-setTheme(theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
-$("themeBtn").onclick = () => {
-  const dark = !document.documentElement.classList.contains("dark");
-  setTheme(dark);
-  try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch {}
-};
+  async function openTtn(p) {
+    if (p.ttn) return showModal("ТТН уже створена", `<div class="detail-line"><b>${esc(p.ttn)}</b></div>`);
+    const [last = "", ...rest] = String(p.fullName || "").trim().split(/\s+/);
+    const vol = String(p.volume || "").split(/[,+ ]+/).map(Number).filter(x => x > 0).reduce((a, b) => a + b, 0);
+    showModal(`ТТН для № ${esc(p.number)}`,
+      field("tLast", "Прізвище", last) + field("tFirst", "Ім’я", rest.join(" ")) + field("tPhone", "Телефон", p.phone) +
+      field("tCity", "Місто", p.city) + field("tWh", "Номер відділення", p.branch) + field("tWeight", "Фактична вага, кг", p.weight || "") +
+      field("tVol", "Об’ємна вага, кг", vol || "") + field("tSeats", "Місць", p.places || 1) + field("tCost", "Оголошена вартість, грн", COST) +
+      field("tAbout", "Опис", ABOUT) +
+      `<div class="detail-line">Платить<select id="tPayer"><option value="Recipient">Отримувач</option><option value="Sender" ${p.ourPayment ? "selected" : ""}>Ми (наша оплата)</option></select></div>
+       <button class="primary-wide" id="tCheck">Перевірити</button><div id="tOut"></div>`);
+    const out = $("tOut");
+    document.querySelector(".modal").addEventListener("input", () => out.innerHTML = "");
+    $("tCheck").onclick = async () => {
+      out.textContent = "Перевіряю…";
+      try {
+        const d = {last: $("tLast").value.trim(), first: $("tFirst").value.trim(), phone: phone380($("tPhone").value),
+          wh: $("tWh").value.trim(), weight: num("tWeight"), vol: num("tVol") || 0, seats: num("tSeats"), cost: num("tCost"),
+          about: $("tAbout").value.trim(), payer: $("tPayer").value};
+        if (!d.last || !d.first || !d.phone) throw new Error("Потрібні прізвище, ім’я та повний телефон");
+        if (!/^\d+$/.test(d.wh)) throw new Error("Вкажіть тільки номер відділення");
+        if (!(d.weight > 0 && d.seats >= 1 && d.cost > 0 && d.about)) throw new Error("Перевірте вагу, місця, вартість та опис");
+        const found = await cities($("tCity").value.trim());
+        if (!found.length) throw new Error("Місто не знайдено");
+        out.innerHTML = `<div class="detail-line">Виберіть точне місто<select id="tFound">${found.map(c => `<option value="${esc(c.Ref)}">${esc(c.Description)}, ${esc(c.AreaDescription || "")}</option>`).join("")}</select></div><button class="primary-wide" id="tNext">Далі</button><div id="tSum"></div>`;
+        $("tFound").onchange = () => $("tSum").innerHTML = "";
+        $("tNext").onclick = async () => {
+          try {
+            const cityRef = $("tFound").value, cityName = $("tFound").selectedOptions[0].textContent;
+            const w = await warehouse(cityRef, d.wh);
+            $("tSum").innerHTML = `<div class="detail-line"><b>${esc(d.last)} ${esc(d.first)}</b>, +${d.phone}<br>${esc(cityName)}<br>${esc(w.Description)}<br>${d.weight} кг, місць: ${d.seats}, ${d.cost} грн<br>Платить: ${d.payer === "Sender" ? "ми" : "отримувач"}</div><button class="primary-wide" id="tMake">✅ Створити ТТН</button>`;
+            $("tMake").onclick = () => create(p, d, cityRef, w.Ref, $("tMake"));
+          } catch (e) { $("tSum").textContent = e.message; }
+        };
+      } catch (e) { out.textContent = e.message; }
+    };
+  }
 
-render();
+  async function create(p, d, cityRef, whRef, button) {
+    button.disabled = true;
+    let sent = false;
+    try {
+      const sender = (await np("Counterparty", "getCounterparties", {CounterpartyProperty: "Sender", Page: "1"}))[0];
+      const contact = sender && (await np("Counterparty", "getCounterpartyContactPersons", {Ref: sender.Ref, Page: "1"}))[0];
+      if (!contact) throw new Error("У кабінеті не знайдено відправника");
+      const from = (await cities(FROM_CITY)).find(c => c.Description === FROM_CITY);
+      if (!from) throw new Error("Не знайдено місто відправлення");
+      const fromWh = await warehouse(from.Ref, FROM_WH);
+      const to = (await np("Counterparty", "save", {FirstName: d.first, MiddleName: "", LastName: d.last, Phone: d.phone, Email: "", CounterpartyType: "PrivatePerson", CounterpartyProperty: "Recipient"}))[0];
+      sent = true;
+      const doc = (await np("InternetDocument", "save", {
+        PayerType: d.payer, PaymentMethod: "Cash", DateTime: new Date().toLocaleDateString("uk-UA", {day: "2-digit", month: "2-digit", year: "numeric"}),
+        CargoType: "Cargo", ServiceType: "WarehouseWarehouse", Weight: String(d.weight), SeatsAmount: String(d.seats),
+        ...(d.vol ? {VolumeGeneral: String(Math.max(0.0004, d.vol / 250))} : {}),
+        Description: d.about, Cost: String(d.cost),
+        CitySender: from.Ref, Sender: sender.Ref, SenderAddress: fromWh.Ref, ContactSender: contact.Ref, SendersPhone: phone380(contact.Phones),
+        CityRecipient: cityRef, Recipient: to.Ref, RecipientAddress: whRef, ContactRecipient: to.ContactPerson.data[0].Ref, RecipientsPhone: d.phone
+      }))[0];
+      const current = parcels.find(x => x.id === p.id);
+      current.ttn = doc.IntDocNumber;
+      persist(); renderList();
+      showModal("ТТН створено", `<div class="detail-line"><b>${esc(doc.IntDocNumber)}</b></div>`);
+    } catch (e) {
+      button.disabled = false;
+      alert(e.message + (sent ? "\n\nПеред повтором перевірте в кабінеті Нової Пошти, чи не створилась накладна." : ""));
+    }
+  }
+
+  function addButtons() {
+    document.querySelectorAll("#parcelList .parcel").forEach(card => {
+      const row = card.querySelector(".detail-actions");
+      const p = parcels.find(x => String(x.id) === card.dataset.card);
+      if (!p || !row || row.querySelector(".ttn-btn")) return;
+      const b = document.createElement("button");
+      b.className = "small-btn ttn-btn";
+      b.textContent = p.ttn ? `📦 ТТН ${p.ttn}` : "📦 Створити ТТН";
+      b.onclick = e => { e.stopPropagation(); openTtn(p); };
+      row.append(b);
+    });
+  }
+  new MutationObserver(addButtons).observe($("parcelList"), {childList: true});
+  addButtons();
+
+  /* редагування не стирає номер ТТН */
+  const save = $("saveBtn").onclick;
+  $("saveBtn").onclick = async () => {
+    const id = editId, ttn = parcels.find(x => x.id === id)?.ttn;
+    await save();
+    const p = ttn && parcels.find(x => x.id === id);
+    if (p) { p.ttn = ttn; persist(); renderList(); }
+  };
+})();
 </script>
 </body>
 </html>
