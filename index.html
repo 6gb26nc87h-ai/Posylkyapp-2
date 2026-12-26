@@ -150,7 +150,7 @@ h1{font-size:25px;margin:3px 0 0;line-height:1.2}.status{font-size:12px;color:va
 
 <section id="listArea">
   <div class="search-row">
-    <input id="search" class="field" type="search" placeholder="Пошук: №, ПІБ, телефон, місто…">
+    <input id="search" class="field" type="search" placeholder="Пошук по всіх рейсах…">
     <button class="icon-btn" id="filterReset" aria-label="Скинути фільтр">☷</button>
   </div>
   <div class="filter-scroll" id="filters"></div>
@@ -200,12 +200,12 @@ function renderMetrics(){const t=currentTrip();if(!t){$("metrics").innerHTML="";
 function matches(p){const q=$("search").value.trim().toLowerCase();const hay=[p.number,p.fullName,p.phone,p.city,p.branch,p.note].join(" ").toLowerCase();if(q&&!hay.includes(q))return false;switch(activeFilter){case"our":return !!p.ourPayment;case"invoice":return !!p.invoice;case"now":return !n(p.weight);case"noprice":return !n(p.price);case"nophone":return !String(p.phone||"").trim();default:return true}}
 function renderFilters(){const a=items();$("filters").innerHTML=filters.map(([key,label])=>{const count=key==="all"?a.length:a.filter(p=>{if(key==="our")return p.ourPayment;if(key==="invoice")return p.invoice;if(key==="now")return !n(p.weight);if(key==="noprice")return !n(p.price);return !String(p.phone||"").trim()}).length;return `<button class="chip ${activeFilter===key?"active":""}" data-filter="${key}">${label}<b>${count}</b></button>`}).join("")}
 function parcelCard(p){const missing=!n(p.weight);const cls=p.ourPayment?"our":p.invoice?"invoice":missing?"missing":"";const open=expanded.has(String(p.id));return `<article class="parcel ${cls} ${open?"expanded":""}" data-card="${esc(p.id)}">
- <div class="parcel-head" data-expand="${esc(p.id)}"><div class="parcel-no">${esc(p.number||"—")}</div><div><div class="parcel-name">${esc(p.fullName||"Без імені")}</div><div class="parcel-place">${esc([p.city,p.branch].filter(Boolean).join(", ")||"Місто не вказано")}</div></div><div class="weights">Факт ${esc(p.weight||0)} кг<br>Об’єм ${esc(p.volume||"—")} кг</div><div class="chev">${open?"⌃":"›"}</div></div>
+ <div class="parcel-head" data-expand="${esc(p.id)}"><div class="parcel-no">${esc(p.number||"—")}</div><div><div class="parcel-name">${esc(p.fullName||"Без імені")}</div><div class="parcel-place">${$("search").value.trim()?`<b>Рейс ${esc(p.trip)}</b> · `:""}${esc([p.city,p.branch].filter(Boolean).join(", ")||"Місто не вказано")}</div></div><div class="weights">Факт ${esc(p.weight||0)} кг<br>Об’єм ${esc(p.volume||"—")} кг</div><div class="chev">${open?"⌃":"›"}</div></div>
  <div class="badges">${p.ourPayment?'<span class="badge our">✓ Наша оплата</span>':""}${p.invoice?'<span class="badge invoice">▤ Рахунок</span>':""}${missing?'<span class="badge warn">⚠ Без ваги</span>':""}</div>
  <div class="parcel-meta"><span>▢ ${esc(p.places||0)} місць</span><span>€ ${esc(p.price||0)}</span>${p.note?`<span>✎ ${esc(p.note)}</span>`:""}${p.photoKey?`<img class="photo-thumb" data-photo="${esc(p.photoKey)}" alt="Фото посилки">`:""}</div>
  <div class="parcel-details"><div class="detail-line">☎ <a href="tel:${esc(p.phone)}">${esc(p.phone||"Телефон не вказано")}</a></div><div class="detail-line">Місць: ${esc(p.places||0)} · Ціна: ${esc(p.price||0)} € ${p.invoice?"· рахунок":""}</div>${p.note?`<div class="detail-line">📝 ${esc(p.note)}</div>`:""}${p.photoKey?`<div class="detail-line"><button class="small-btn" data-view-photo="${esc(p.photoKey)}">📷 Переглянути фото</button></div>`:""}<div class="detail-actions"><button class="small-btn" data-edit="${esc(p.id)}">✎ Редагувати</button><button class="small-btn" data-duplicate="${esc(p.id)}">▣ Дублювати</button><button class="small-btn" data-customer="${esc(p.phone)}">👤 Історія клієнта</button></div></div>
  </article>`}
-function renderList(){const t=currentTrip();renderFilters();$("topAddBtn").hidden=!t||closed(t)||!$("parcelForm").hidden;if(!t){$("parcelList").innerHTML=`<div class="empty">Поки немає рейсів.<br>Відкрийте меню та створіть перший рейс.</div>`;$("addBtn").hidden=true;return}$("addBtn").hidden=closed(t);const a=items().filter(matches);$("parcelList").innerHTML=a.length?a.map(parcelCard).join(""):`<div class="empty">Нічого не знайдено за цим фільтром.</div>`;document.querySelectorAll(".photo-thumb").forEach(async img=>{try{const b=await photoGet(img.dataset.photo);if(b)img.src=URL.createObjectURL(b)}catch{}})}
+function renderList(){const t=currentTrip();renderFilters();$("topAddBtn").hidden=!t||closed(t)||!$("parcelForm").hidden;if(!t){$("parcelList").innerHTML=`<div class="empty">Поки немає рейсів.<br>Відкрийте меню та створіть перший рейс.</div>`;$("addBtn").hidden=true;return}$("addBtn").hidden=closed(t);const a=($("search").value.trim()?[...parcels].sort((x,y)=>(parseInt(x.number)||0)-(parseInt(y.number)||0)):items()).filter(matches);$("parcelList").innerHTML=a.length?a.map(parcelCard).join(""):`<div class="empty">Нічого не знайдено за цим фільтром.</div>`;document.querySelectorAll(".photo-thumb").forEach(async img=>{try{const b=await photoGet(img.dataset.photo);if(b)img.src=URL.createObjectURL(b)}catch{}})}
 function renderAll(){const sel=$("tripSelect"),old=sel.value;sel.innerHTML=trips.map(t=>`<option value="${esc(t)}">${closed(t)?"🔒 ":""}Рейс ${esc(t)}</option>`).join("");if(trips.includes(old))sel.value=old;else if(trips.length)sel.value=trips[trips.length-1];renderHeader();renderMetrics();renderList();$("closeTripBtn").innerHTML=closed(currentTrip())?'<span>🔓</span>Відкрити рейс':'<span>🔒</span>Закрити рейс';$("closeTripBtn").disabled=!currentTrip()}
 function showForm(show){$("parcelForm").hidden=!show;$("listArea").hidden=show;$("metrics").hidden=show;$("tripActions").hidden=show||!currentTrip();$("topAddBtn").hidden=show||!currentTrip()||closed(currentTrip());if(show)$("phone").focus()}
 function clearForm(){fields.forEach(id=>$(id).value="");filledPhone="";$("ourPayment").checked=false;$("invoice").checked=false;editId=null;currentPhotoKey=null;pendingPhoto=null;$("photoInput").value="";$("photoPreview").hidden=true;$("photoPreview").removeAttribute("src");$("photoLabel").textContent="Фото ще не додано";$("removePhotoBtn").hidden=true;$("deleteParcelBtn").hidden=true;$("formTitle").textContent="Нова посилка";$("saveBtn").textContent="Зберегти"}
@@ -363,7 +363,9 @@ $("printBtn").onclick = printSheets;
 /* закритий рейс: не можна редагувати, дублювати чи видаляти */
 const listClick = $("parcelList").onclick;
 $("parcelList").onclick = e => {
-  if (closed(currentTrip()) && e.target.closest("[data-edit],[data-duplicate]")) return alert("Рейс закритий.");
+  const edit = e.target.closest("[data-edit]");
+  const own = edit && parcels.find(x => String(x.id) === edit.dataset.edit);
+  if ((own && closed(own.trip)) || (e.target.closest("[data-duplicate]") && closed(currentTrip()))) return alert("Рейс закритий.");
   return listClick(e);
 };
 /* у копії посилки кнопка «Видалити» не потрібна */
@@ -470,9 +472,11 @@ $("saveBtn").onclick = async () => {
     let t = String(value || "").replace(/адрес(на|а)?[\s:,.]*/i, "").trim(), flat = "", house = "";
     t = t.replace(/[\s,;]*(?:квартира|кв)\.?\s*№?\s*(\d+[а-яіїєa-z]?)\s*$/i, (m, x) => { flat = x; return ""; });
     t = t.replace(/[\s,;]*(?:(?:будинок|буд|б|д)\.\s*|будинок\s+|буд\s+)?№?\s*(\d+(?:\s?[а-яіїєa-z](?![а-яіїєa-z]))?(?:[\/-]\d*[а-яіїєa-z]?)?)\s*$/i, (m, x) => { house = x.replace(/\s/g, ""); return ""; });
-    const street = t.replace(/^(?:вулиця|вул|проспект|просп|пр-т|пр|провулок|пров|бульвар|б-р|площа|пл)(?:\.\s*|\s+)/i, "").replace(/[\s,;]+$/, "");
+    const street = t.replace(/^(?:вулиця|вул|проспект|просп|пр-т|пр|провулок|пров|бульвар|бульв|б-р|площа|пл)(?:\.\s*|\s+)/i, "").replace(/[\s,;]+$/, "");
     return {street, house, flat};
   }
+
+  window.splitAddress = splitAddress;
 
   async function openTtn(p) {
     if (p.ttn) return showModal("ТТН уже створена", `<div class="detail-line"><b>${esc(p.ttn)}</b></div>`);
@@ -600,6 +604,66 @@ field("tCost", "Оголошена вартість, грн", COST) +
     const p = ttn && parcels.find(x => x.id === id);
     if (p) { p.ttn = ttn; persist(); renderList(); }
   };
+})();
+</script>
+<script>
+/* ===== Форма посилки: відділення або адреса ===== */
+(() => {
+  const branch = $("branch");
+  const make = html => { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstElementChild; };
+  const type = make('<select class="full" id="dType"><option value="wh">На відділення</option><option value="door">Адресна доставка</option></select>');
+  const box = make('<div class="full form-grid" id="dBox" hidden><input class="field full" id="dStreet" list="dStreets" placeholder="Вулиця"><datalist id="dStreets"></datalist><input class="field" id="dHouse" placeholder="Будинок"><input class="field" id="dFlat" placeholder="Квартира"></div>');
+  branch.before(type);
+  branch.after(box);
+  let last = null;
+
+  function view() {
+    const door = type.value === "door";
+    box.hidden = !door;
+    branch.hidden = door;
+  }
+  function load() {
+    if (branch.value === last) return;
+    last = branch.value;
+    const door = /адрес|вул|просп|пров/i.test(branch.value);
+    const a = door ? window.splitAddress(branch.value) : {street: "", house: "", flat: ""};
+    type.value = door ? "door" : "wh";
+    $("dStreet").value = a.street; $("dHouse").value = a.house; $("dFlat").value = a.flat;
+    view();
+  }
+  function compose() {
+    const parts = [$("dStreet").value.trim(),
+      $("dHouse").value.trim() && "буд. " + $("dHouse").value.trim(),
+      $("dFlat").value.trim() && "кв. " + $("dFlat").value.trim()].filter(Boolean);
+    branch.value = last = parts.length ? "Адресна: " + parts.join(", ") : "";
+  }
+  type.onchange = () => {
+    if (type.value === "door") { last = null; const keep = /адрес|вул/i.test(branch.value); if (!keep) branch.value = ""; load(); type.value = "door"; view(); }
+    else { if (/адрес|вул/i.test(branch.value)) branch.value = last = ""; view(); }
+  };
+  ["dStreet", "dHouse", "dFlat"].forEach(id => $(id).addEventListener("input", compose));
+
+  /* підказки вулиць; якщо вулиці немає в довіднику, залишається введений текст */
+  let timer, request = 0;
+  $("dStreet").addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const apiKey = localStorage.getItem("npKey"), city = $("city").value.trim(), text = $("dStreet").value.trim(), id = ++request;
+      if (!apiKey || !city || text.length < 2) return;
+      const ask = async (calledMethod, methodProperties) => (await (await fetch("https://api.novaposhta.ua/v2.0/json/", {method: "POST", body: JSON.stringify({apiKey, modelName: "Address", calledMethod, methodProperties})})).json()).data || [];
+      try {
+        const found = await ask("getCities", {FindByString: city, Limit: "20"});
+        const c = found.find(x => x.Description.toLowerCase() === city.toLowerCase()) || found[0];
+        if (!c) return;
+        const streets = await ask("getStreet", {CityRef: c.Ref, FindByString: text, Limit: "20"});
+        if (id === request) $("dStreets").innerHTML = streets.map(x => `<option value="${esc(((x.StreetsType || "") + " " + x.Description).trim())}">`).join("");
+      } catch {}
+    }, 350);
+  });
+
+  const show = showForm;
+  showForm = on => { if (on) { last = null; load(); } show(on); };
+  ["input", "change", "blur"].forEach(ev => $("phone").addEventListener(ev, load));
 })();
 </script>
 </body>
