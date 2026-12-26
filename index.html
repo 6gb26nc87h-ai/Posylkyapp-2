@@ -471,12 +471,14 @@ $("saveBtn").onclick = async () => {
     const vols = String(p.volume || "").split(/[,+ ]+/).map(Number).filter(x => x > 0);
     showModal(`ТТН для № ${esc(p.number)}`,
       field("tLast", "Прізвище", last) + field("tFirst", "Ім’я", rest.join(" ")) + field("tPhone", "Телефон", p.phone) +
-      field("tCity", "Місто", p.city) + field("tWh", "Номер відділення", p.branch) + field("tSeats", "Місць", p.places || 1) + `<div id="tRows"></div>` +
+      field("tCity", "Місто", p.city) + `<div class="detail-line">Доставка<select id="tType"><option value="wh">На відділення</option><option value="door" ${/адрес|вул/i.test(p.branch) ? "selected" : ""}>Адресна</option></select></div><div id="tWhBox">` + field("tWh", "Номер відділення", p.branch) + `</div><div id="tDoorBox">` + field("tStreet", "Вулиця (тільки назва)", String(p.branch || "").replace(/адрес(на)?|вул(иця)?\.?/gi, "").replace(/\d.*$/, "").trim()) + field("tHouse", "Будинок", "") + field("tFlat", "Квартира (необов’язково)", "") + `</div>` + field("tSeats", "Місць", p.places || 1) + `<div id="tRows"></div>` +
 field("tCost", "Оголошена вартість, грн", COST) +
       field("tAbout", "Опис", ABOUT) +
       `<div class="detail-line">Платить<select id="tPayer"><option value="Recipient">Отримувач</option><option value="Sender" ${p.ourPayment ? "selected" : ""}>Ми (наша оплата)</option></select></div>
        <button class="primary-wide" id="tCheck">Перевірити</button><div id="tOut"></div>`);
     const out = $("tOut");
+    const kind = () => { const door = $("tType").value === "door"; $("tWhBox").hidden = door; $("tDoorBox").hidden = !door; };
+    $("tType").addEventListener("change", kind); kind();
     let packs = [];
     const total = Number($("tSeats").value) || 1;
     function rows() {
@@ -497,10 +499,11 @@ field("tCost", "Оголошена вартість, грн", COST) +
       out.textContent = "Перевіряю…";
       try {
         const d = {last: $("tLast").value.trim(), first: $("tFirst").value.trim(), phone: phone380($("tPhone").value),
-          wh: $("tWh").value.trim(), seats: num("tSeats"), cost: num("tCost"),
+          wh: $("tWh").value.trim(), door: $("tType").value === "door", street: $("tStreet").value.trim(), house: $("tHouse").value.trim(), flat: $("tFlat").value.trim(), seats: num("tSeats"), cost: num("tCost"),
           about: $("tAbout").value.trim(), payer: $("tPayer").value};
         if (!d.last || !d.first || !d.phone) throw new Error("Потрібні прізвище, ім’я та повний телефон");
-        if (!/^\d+$/.test(d.wh)) throw new Error("Вкажіть тільки номер відділення");
+        if (d.door && !(d.street && d.house)) throw new Error("Вкажіть вулицю та будинок");
+        if (!d.door && !/^\d+$/.test(d.wh)) throw new Error("Вкажіть тільки номер відділення");
         if (!(Number.isInteger(d.seats) && d.seats >= 1 && d.seats <= 30 && d.cost > 0 && d.about)) throw new Error("Перевірте місця, вартість та опис");
         d.options = [...document.querySelectorAll(".tSeat")].map((row, i) => {
           const val = c => Number(row.querySelector(c).value.replace(",", ".")) || 0;
@@ -522,9 +525,11 @@ field("tCost", "Оголошена вартість, грн", COST) +
         $("tNext").onclick = async () => {
           try {
             const cityRef = $("tFound").value, cityName = $("tFound").selectedOptions[0].textContent;
-            const w = await warehouse(cityRef, d.wh);
-            $("tSum").innerHTML = `<div class="detail-line"><b>${esc(d.last)} ${esc(d.first)}</b>, +${d.phone}<br>${esc(cityName)}<br>${esc(w.Description)}<br>${d.options.map(o => esc(o.text)).join("<br>")}<br>Разом ${d.weight} кг, ${d.cost} грн<br>Платить: ${d.payer === "Sender" ? "ми" : "отримувач"}</div><button class="primary-wide" id="tMake">✅ Створити ТТН</button>`;
-            $("tMake").onclick = () => create(p, d, cityRef, w.Ref, $("tMake"));
+            const streets = d.door ? await np("Address", "getStreet", {CityRef: cityRef, FindByString: d.street, Limit: "20"}) : [];
+            if (d.door && !streets.length) throw new Error("Вулицю не знайдено. Напишіть лише частину назви.");
+            const w = d.door ? null : await warehouse(cityRef, d.wh);
+            $("tSum").innerHTML = `<div class="detail-line"><b>${esc(d.last)} ${esc(d.first)}</b>, +${d.phone}<br>${esc(cityName)}<br>${d.door ? `Адресна: буд. ${esc(d.house)}${d.flat ? ", кв. " + esc(d.flat) : ""}` : esc(w.Description)}<br>${d.options.map(o => esc(o.text)).join("<br>")}<br>Разом ${d.weight} кг, ${d.cost} грн<br>Платить: ${d.payer === "Sender" ? "ми" : "отримувач"}</div>${d.door ? `<div class="detail-line">Виберіть вулицю<select id="tStreetPick">${streets.map(x => `<option value="${esc(x.Ref)}">${esc(x.StreetsType || "")} ${esc(x.Description)}</option>`).join("")}</select></div>` : ""}<button class="primary-wide" id="tMake">✅ Створити ТТН</button>`;
+            $("tMake").onclick = () => create(p, d, cityRef, d.door ? $("tStreetPick").value : w.Ref, $("tMake"));
           } catch (e) { $("tSum").textContent = e.message; }
         };
       } catch (e) { out.textContent = e.message; }
@@ -543,14 +548,15 @@ field("tCost", "Оголошена вартість, грн", COST) +
       const fromWh = await warehouse(from.Ref, FROM_WH);
       const to = (await np("Counterparty", "save", {FirstName: d.first, MiddleName: "", LastName: d.last, Phone: d.phone, Email: "", CounterpartyType: "PrivatePerson", CounterpartyProperty: "Recipient"}))[0];
       sent = true;
+      const target = d.door ? (await np("Address", "save", {CounterpartyRef: to.Ref, StreetRef: whRef, BuildingNumber: d.house, Flat: d.flat}))[0].Ref : whRef;
       const doc = (await np("InternetDocument", "save", {
         PayerType: d.payer, PaymentMethod: "Cash", DateTime: new Date().toLocaleDateString("uk-UA", {day: "2-digit", month: "2-digit", year: "numeric"}),
-        CargoType: "Cargo", ServiceType: "WarehouseWarehouse", Weight: String(d.weight), SeatsAmount: String(d.seats),
+        CargoType: "Cargo", ServiceType: d.door ? "WarehouseDoors" : "WarehouseWarehouse", Weight: String(d.weight), SeatsAmount: String(d.seats),
         OptionsSeat: d.options.map(({text, ...o}) => o),
         Description: d.about, Cost: String(d.cost),
         ...(p.number ? {InfoRegClientBarcodes: String(p.number)} : {}),
         CitySender: from.Ref, Sender: sender.Ref, SenderAddress: fromWh.Ref, ContactSender: contact.Ref, SendersPhone: phone380(contact.Phones),
-        CityRecipient: cityRef, Recipient: to.Ref, RecipientAddress: whRef, ContactRecipient: to.ContactPerson.data[0].Ref, RecipientsPhone: d.phone
+        CityRecipient: cityRef, Recipient: to.Ref, RecipientAddress: target, ContactRecipient: to.ContactPerson.data[0].Ref, RecipientsPhone: d.phone
       }))[0];
       const current = parcels.find(x => x.id === p.id);
       current.ttn = doc.IntDocNumber;
