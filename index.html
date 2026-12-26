@@ -548,6 +548,7 @@ field("tCost", "Оголошена вартість, грн", COST) +
         CargoType: "Cargo", ServiceType: "WarehouseWarehouse", Weight: String(d.weight), SeatsAmount: String(d.seats),
         OptionsSeat: d.options.map(({text, ...o}) => o),
         Description: d.about, Cost: String(d.cost),
+        ...(p.number ? {InfoRegClientBarcodes: String(p.number)} : {}),
         CitySender: from.Ref, Sender: sender.Ref, SenderAddress: fromWh.Ref, ContactSender: contact.Ref, SendersPhone: phone380(contact.Phones),
         CityRecipient: cityRef, Recipient: to.Ref, RecipientAddress: whRef, ContactRecipient: to.ContactPerson.data[0].Ref, RecipientsPhone: d.phone
       }))[0];
